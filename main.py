@@ -126,7 +126,7 @@ async def call_llm(messages: List[Dict[str, str]], temperature: float = 0.7) -> 
                     "model": "llama3-70b-8192",
                     "messages": messages,
                     "temperature": temperature,
-                    "max_tokens": 200,
+                    "max_tokens": 300,
                 },
             )
             response.raise_for_status()
@@ -148,37 +148,54 @@ def get_question_for_day(day: int) -> str:
     
     return f"Can you describe what you learned on Day {day}?"
 
-def evaluate_answer(answer: str) -> Dict[str, Any]:
-    """Evaluate the answer quality."""
+async def evaluate_answer_with_llm(question: str, answer: str) -> Dict[str, Any]:
+    """Evaluate answer using LLM for quality and correctness."""
+    prompt = f"""
+You are an expert technical interviewer. Evaluate the following answer for quality and correctness.
+
+Question: {question}
+
+Candidate's Answer: {answer}
+
+Please evaluate based on:
+1. Technical accuracy (Is the information correct?)
+2. Completeness (Does it cover the key points?)
+3. Clarity (Is it well explained?)
+4. Depth (Does it go beyond surface level?)
+
+Return your evaluation in this EXACT JSON format:
+{{
+    "score": 0-10,
+    "status": "excellent" or "good" or "average" or "poor",
+    "feedback": "Brief feedback on the answer",
+    "followup": "Follow-up question if needed, or 'none' if the answer is sufficient"
+}}
+
+If the answer is excellent (score 8-10), set status to "excellent" and followup to "none".
+If the answer is good (score 6-7), set status to "good" and followup to "none".
+If the answer is average (score 4-5), set status to "average" and provide a follow-up.
+If the answer is poor (score 0-3), set status to "poor" and provide a follow-up.
+
+Return ONLY the JSON, nothing else.
+"""
+    
+    try:
+        response = await call_llm([{"role": "user", "content": prompt}], temperature=0.3)
+        if response:
+            # Try to parse JSON
+            result = json.loads(response)
+            return result
+    except Exception as e:
+        logger.error(f"LLM evaluation error: {e}")
+    
+    # Fallback to word count evaluation
     word_count = len(answer.split())
-    
-    vague_phrases = ["i don't know", "not sure", "maybe", "i think", "not really", "i'm not sure"]
-    is_vague = any(phrase in answer.lower() for phrase in vague_phrases)
-    
-    if word_count < 15:
-        return {
-            "status": "followup",
-            "message": "That's a good start! Could you please elaborate more on the technical aspects? What specific tools or techniques would you use?",
-            "score": 0
-        }
-    elif is_vague:
-        return {
-            "status": "followup",
-            "message": "I appreciate your honesty! Can you share what you do know about this topic, or how you would approach learning it?",
-            "score": 1
-        }
-    elif word_count < 30:
-        return {
-            "status": "followup",
-            "message": "Great! Can you go deeper into the implementation details? What would be your approach to actually building this?",
-            "score": 2
-        }
+    if word_count >= 30:
+        return {"score": 8, "status": "good", "feedback": "Good answer.", "followup": "none"}
+    elif word_count >= 15:
+        return {"score": 5, "status": "average", "feedback": "Could use more detail.", "followup": "Can you provide more technical details?"}
     else:
-        return {
-            "status": "sufficient",
-            "message": "SUFFICIENT",
-            "score": 3
-        }
+        return {"score": 2, "status": "poor", "feedback": "Answer is too brief.", "followup": "Could you elaborate more on this topic?"}
 
 def generate_feedback(history: List[Dict[str, str]], round_number: int) -> Dict[str, Any]:
     """Generate structured feedback for a round."""
@@ -193,6 +210,7 @@ def generate_feedback(history: List[Dict[str, str]], round_number: int) -> Dict[
             "next": ["Please complete the interview"]
         }
     
+    # Score each answer based on content
     scores = []
     for msg in user_messages:
         word_count = len(msg["content"].split())
@@ -207,50 +225,59 @@ def generate_feedback(history: List[Dict[str, str]], round_number: int) -> Dict[
     
     if avg_score >= 2.5:
         return {
-            "summary": f"🎉 Round {round_number} - Outstanding performance! You demonstrated strong technical knowledge.",
+            "summary": f"🎉 Round {round_number} - Outstanding performance! You demonstrated strong technical knowledge and clear communication skills.",
             "strengths": [
                 "Provided detailed technical explanations",
                 "Showed deep understanding of core concepts",
-                "Communicated ideas clearly and confidently"
+                "Communicated ideas clearly and confidently",
+                "Demonstrated practical knowledge of AI tools"
             ],
             "gaps": [
                 "Could provide more real-world examples",
                 "Some answers could be more concise"
             ],
             "next": [
-                "Review advanced topics",
-                "Practice system design interviews"
+                "Review advanced topics like multi-agent systems",
+                "Practice system design interviews",
+                "Build a portfolio project"
             ]
         }
     elif avg_score >= 1.8:
         return {
-            "summary": f"📊 Round {round_number} - Solid performance! You have a good foundation.",
+            "summary": f"📊 Round {round_number} - Solid performance! You have a good foundation in AI concepts.",
             "strengths": [
                 "Good understanding of basic concepts",
-                "Clear communication style"
+                "Clear communication style",
+                "Willingness to learn"
             ],
             "gaps": [
                 "Need more depth in technical explanations",
-                "Some answers were too brief"
+                "Some answers were too brief",
+                "Could use more specific examples"
             ],
             "next": [
-                "Review topics you struggled with",
-                "Practice explaining concepts out loud"
+                "Review the curriculum topics you struggled with",
+                "Practice explaining concepts out loud",
+                "Build hands-on projects"
             ]
         }
     else:
         return {
-            "summary": f"📚 Round {round_number} - Areas for improvement identified.",
+            "summary": f"📚 Round {round_number} - The interview revealed areas for improvement in technical understanding.",
             "strengths": [
-                "Showed willingness to engage with the material"
+                "Showed willingness to engage with the material",
+                "Honest about knowledge gaps"
             ],
             "gaps": [
                 "Limited technical depth in most answers",
-                "Uncertainty in many responses"
+                "Uncertainty in many responses",
+                "Need more practical experience"
             ],
             "next": [
-                "Revisit the core modules",
-                "Build more hands-on projects"
+                "Revisit the core modules of the AI Cohort",
+                "Build more hands-on projects",
+                "Practice with mock interviews",
+                "Join study groups for peer learning"
             ]
         }
 
@@ -263,8 +290,7 @@ def get_next_question_day(used_days: List[int]) -> int:
     if available_days:
         return available_days[0]
     else:
-        # If all days are used, start over with a random day
-        return 7  # Default fallback
+        return 7
 
 # ---------- API Endpoint ----------
 @app.post("/api/interview", response_model=InterviewResponse)
@@ -285,7 +311,6 @@ async def interview(request: dict):
             candidate = Candidate(**request["candidate"])
             logger.info(f"🆕 New session started for: {candidate.member.name}")
             
-            # Initialize with first set of 8 questions
             initial_days = [7, 8, 10, 12, 16, 22, 23, 28]
             questions = []
             for day in initial_days:
@@ -324,7 +349,6 @@ async def interview(request: dict):
             if session.get("waiting_for_followup"):
                 session["waiting_for_followup"] = False
                 session["followup_question"] = None
-                # Mark current question as answered
                 current_idx = session["current_index"] - 1
                 if current_idx < len(session["questions"]):
                     session["questions"][current_idx]["answered"] = True
@@ -339,12 +363,10 @@ async def interview(request: dict):
                     feedback = generate_feedback(session["history"], session["round_number"])
                     logger.info(f"🏁 Round {session['round_number']} complete!")
                     
-                    # Reset for next round
                     session["answered_count"] = 0
                     session["current_index"] = 0
                     session["round_number"] += 1
                     
-                    # Generate next set of 8 questions
                     new_days = []
                     for _ in range(8):
                         next_day = get_next_question_day(session["used_days"])
@@ -369,24 +391,21 @@ async def interview(request: dict):
                         feedback=feedback
                     )
                 
-                # Move to next question
                 session["current_index"] += 1
             
-            # If not waiting for follow-up
+            # If not waiting for follow-up - evaluate answer
             else:
                 current_idx = session["current_index"]
                 if current_idx < len(session["questions"]):
                     current_q = session["questions"][current_idx]
                     
-                    evaluation = evaluate_answer(user_msg)
-                    logger.info(f"📊 Evaluation: {evaluation['status']} (score: {evaluation['score']})")
+                    # Use LLM to evaluate the answer
+                    evaluation = await evaluate_answer_with_llm(current_q["text"], user_msg)
+                    logger.info(f"📊 Evaluation: {evaluation.get('status', 'unknown')} (score: {evaluation.get('score', 0)})")
                     
-                    if evaluation["status"] == "followup":
-                        session["waiting_for_followup"] = True
-                        session["followup_question"] = evaluation["message"]
-                        session["history"].append({"role": "assistant", "content": evaluation["message"]})
-                        return InterviewResponse(reply=evaluation["message"], done=False, feedback=None)
-                    else:
+                    # Check if answer is good enough (score >= 6)
+                    if evaluation.get('score', 0) >= 6:
+                        # Answer is sufficient
                         current_q["answered"] = True
                         current_q["asked"] = True
                         session["answered_count"] += 1
@@ -427,6 +446,13 @@ async def interview(request: dict):
                             )
                         
                         session["current_index"] += 1
+                    else:
+                        # Answer needs improvement - ask follow-up
+                        followup_msg = evaluation.get('followup', "Can you provide more technical depth in your answer?")
+                        session["waiting_for_followup"] = True
+                        session["followup_question"] = followup_msg
+                        session["history"].append({"role": "assistant", "content": followup_msg})
+                        return InterviewResponse(reply=followup_msg, done=False, feedback=None)
                 else:
                     session["current_index"] = 0
         
@@ -439,7 +465,6 @@ async def interview(request: dict):
         session["current_index"] = current_idx
         
         if current_idx >= len(session["questions"]):
-            # Add a new question if needed
             next_day = get_next_question_day(session["used_days"])
             session["used_days"].append(next_day)
             session["questions"].append({

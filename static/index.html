@@ -592,6 +592,9 @@
             <span style="color:#94a3b8; font-size:13px;" id="scoreDisplay">
                 ⭐ Score: <strong id="scoreValue" style="color:#e2e8f0;">--</strong>
             </span>
+            <span style="color:#94a3b8; font-size:13px;" id="roundDisplay">
+                🔄 Round: <strong id="roundValue" style="color:#e2e8f0;">1</strong>
+            </span>
         </div>
 
         <!-- CHAT -->
@@ -656,6 +659,7 @@
         const progressBar = document.getElementById('progressBar');
         const timerDisplay = document.getElementById('timer');
         const scoreValue = document.getElementById('scoreValue');
+        const roundValue = document.getElementById('roundValue');
         const badgeDisplay = document.getElementById('badgeDisplay');
         const badgeIcon = document.getElementById('badgeIcon');
         const badgeLabel = document.getElementById('badgeLabel');
@@ -671,7 +675,9 @@
         let timerInterval = null;
         let timeLeft = 60;
         let feedbackData = null;
-        let topicScores = {};
+        let currentRound = 1;
+        let totalScore = 0;
+        let answeredQuestions = 0;
 
         // ============================================================
         // HELPERS
@@ -722,6 +728,10 @@
             }
         }
 
+        function updateRound(round) {
+            roundValue.textContent = round;
+        }
+
         function setInputEnabled(enabled) {
             userInput.disabled = !enabled;
             sendBtn.disabled = !enabled;
@@ -751,11 +761,6 @@
                 if (timeLeft <= 0) {
                     clearInterval(timerInterval);
                     timerDisplay.textContent = '⏱️ Time\'s up!';
-                    // Auto-move to next question if waiting for input
-                    if (!interviewDone && !isProcessing) {
-                        addMessage('⏰ Time\'s up! Moving to next question.', 'system');
-                        sendBtn.click();
-                    }
                 }
             }, 1000);
         }
@@ -814,6 +819,9 @@
             interviewDone = false;
             isProcessing = false;
             questionCount = 0;
+            currentRound = 1;
+            totalScore = 0;
+            answeredQuestions = 0;
             feedbackData = null;
             sessionId = 'session-' + Date.now();
             setInputEnabled(false);
@@ -822,6 +830,7 @@
             setStatus('Online', 'online');
             updateCounter(0);
             updateScore(null);
+            updateRound(1);
             stopTimer();
             exportBtn.disabled = true;
             hintBtn.disabled = true;
@@ -835,6 +844,8 @@
             const feedbackHTML = feedbackBox.innerHTML;
             const chatHTML = chatBox.innerHTML;
             const badgeHTML = badgeDisplay.innerHTML;
+            const score = scoreValue.textContent;
+            const round = roundValue.textContent;
 
             const html = `
                 <html>
@@ -853,11 +864,13 @@
                         .system { background: #fefcbf; color: #744210; text-align: center; }
                         .footer { margin-top: 40px; text-align: center; color: #a0aec0; font-size: 12px; }
                         hr { border: 1px solid #e2e8f0; }
+                        .score-big { font-size: 32px; font-weight: bold; color: #6366f1; }
                     </style>
                 </head>
                 <body>
                     <h1>🤖 AI Interview Report</h1>
                     <p>Generated on: ${new Date().toLocaleString()}</p>
+                    <p>Round: ${round} | Score: <span class="score-big">${score}</span></p>
                     <hr/>
 
                     <div class="section">
@@ -885,7 +898,7 @@
             const blob = new Blob([html], { type: 'text/html' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = `interview-report-${new Date().toISOString().slice(0,10)}.html`;
+            link.download = `interview-report-round-${round}-${new Date().toISOString().slice(0,10)}.html`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -910,61 +923,42 @@
         }
 
         // ============================================================
-        // TOPIC BREAKDOWN
+        // DISPLAY FEEDBACK
         // ============================================================
-        function generateTopicBreakdown(answers) {
-            const topics = {
-                'RAG & Retrieval': 0,
-                'Vector Databases': 0,
-                'Prompt Engineering': 0,
-                'Agentic AI': 0,
-                'Deployment': 0,
-                'Capstone': 0
-            };
+        function displayFeedback(f, round) {
+            feedbackBox.style.display = 'block';
 
-            const topicKeywords = {
-                'RAG & Retrieval': ['rag', 'retrieval', 'retrieve', 'semantic search'],
-                'Vector Databases': ['vector', 'chroma', 'pinecone', 'similarity'],
-                'Prompt Engineering': ['prompt', 'engineer', 'template', 'system prompt'],
-                'Agentic AI': ['agent', 'orchestration', 'mcp', 'multi-agent'],
-                'Deployment': ['docker', 'kubernetes', 'deploy', 'container'],
-                'Capstone': ['capstone', 'project', 'demo', 'final']
-            };
+            // Calculate score from feedback
+            let score = 70; // Default
+            if (f.summary.includes('Outstanding')) score = 90;
+            else if (f.summary.includes('Solid')) score = 75;
+            else if (f.summary.includes('improvement')) score = 50;
+            else score = 60;
 
-            let totalScore = 0;
-            let count = 0;
+            totalScore = score;
+            updateScore(score);
+            showBadge(score);
+            exportBtn.disabled = false;
 
-            for (const msg of answers) {
-                const text = msg.content.toLowerCase();
-                for (const [topic, keywords] of Object.entries(topicKeywords)) {
-                    for (const keyword of keywords) {
-                        if (text.includes(keyword)) {
-                            // Score based on word count
-                            const words = msg.content.split(' ').length;
-                            if (words >= 30) topics[topic] += 3;
-                            else if (words >= 15) topics[topic] += 2;
-                            else topics[topic] += 1;
-                            break;
-                        }
-                    }
-                }
-            }
+            feedbackBox.innerHTML = `
+                <strong>📊 Round ${round} Feedback</strong>
 
-            // Normalize scores to percentages
-            const maxScore = 3 * 8; // 3 per question * 8 questions
-            const result = {};
-            let overallScore = 0;
-            let topicCount = 0;
+                <strong>Summary</strong>
+                <div class="value">${f.summary}</div>
 
-            for (const [topic, score] of Object.entries(topics)) {
-                const percentage = Math.min(Math.round((score / maxScore) * 100), 100);
-                result[topic] = percentage;
-                overallScore += percentage;
-                topicCount++;
-            }
+                <strong>💪 Strengths</strong>
+                <div class="value">${f.strengths.map(s => `<span class="badge-item">${s}</span>`).join('')}</div>
 
-            const avgScore = Math.round(overallScore / topicCount);
-            return { topics: result, overall: avgScore };
+                <strong>🔍 Gaps</strong>
+                <div class="value">${f.gaps.map(g => `<span class="badge-item">${g}</span>`).join('')}</div>
+
+                <strong>📌 Next Steps</strong>
+                <div class="value">${f.next.map(n => `<span class="badge-item">${n}</span>`).join('')}</div>
+
+                <strong>📊 Overall Score</strong>
+                <div class="value" style="font-size:24px; font-weight:700; color:#a78bfa;">${score}%</div>
+            `;
+            feedbackBox.scrollTop = 0;
         }
 
         // ============================================================
@@ -980,9 +974,13 @@
                 badgeDisplay.style.display = 'none';
                 interviewDone = false;
                 questionCount = 0;
+                currentRound = 1;
+                totalScore = 0;
+                answeredQuestions = 0;
                 sessionId = 'session-' + Date.now();
                 updateCounter(0);
                 updateScore(null);
+                updateRound(1);
                 stopTimer();
                 exportBtn.disabled = true;
                 hintBtn.disabled = true;
@@ -1029,6 +1027,7 @@
                 interviewDone = false;
                 startTimer(60);
                 hintBtn.disabled = false;
+                updateRound(currentRound);
             } else if (data && data.done) {
                 addMessage(data.reply, 'agent');
                 interviewDone = true;
@@ -1038,7 +1037,7 @@
                 stopTimer();
                 if (data.feedback) {
                     feedbackData = data.feedback;
-                    displayFeedback(data.feedback);
+                    displayFeedback(data.feedback, currentRound);
                 }
             } else {
                 addMessage('⚠️ Failed to start interview. Please try again.', 'system');
@@ -1050,65 +1049,6 @@
             startBtn.disabled = false;
             isProcessing = false;
         });
-
-        // ============================================================
-        // DISPLAY FEEDBACK
-        // ============================================================
-        function displayFeedback(f) {
-            feedbackBox.style.display = 'block';
-
-            // Calculate topic breakdown
-            const answers = [];
-            const messages = chatBox.querySelectorAll('.message.user');
-            messages.forEach(msg => {
-                const text = msg.textContent || msg.innerText;
-                if (text && !text.includes('Error')) {
-                    answers.push({ content: text });
-                }
-            });
-
-            const breakdown = generateTopicBreakdown(answers);
-            updateScore(breakdown.overall);
-            showBadge(breakdown.overall);
-            exportBtn.disabled = false;
-
-            // Build topic scores HTML
-            let topicHTML = '';
-            for (const [topic, score] of Object.entries(breakdown.topics)) {
-                topicHTML += `
-                    <div class="topic-score">
-                        <span>${topic}</span>
-                        <span>${score}%</span>
-                    </div>
-                    <div style="height:6px; background:rgba(167,139,250,0.2); border-radius:10px; margin-bottom:8px;">
-                        <div class="bar" style="width:${score}%;"></div>
-                    </div>
-                `;
-            }
-
-            feedbackBox.innerHTML = `
-                <strong>📊 Interview Feedback</strong>
-
-                <strong>📈 Topic Breakdown</strong>
-                <div style="margin: 8px 0;">${topicHTML}</div>
-
-                <strong>Summary</strong>
-                <div class="value">${f.summary}</div>
-
-                <strong>💪 Strengths</strong>
-                <div class="value">${f.strengths.map(s => `<span class="badge-item">${s}</span>`).join('')}</div>
-
-                <strong>🔍 Gaps</strong>
-                <div class="value">${f.gaps.map(g => `<span class="badge-item">${g}</span>`).join('')}</div>
-
-                <strong>📌 Next Steps</strong>
-                <div class="value">${f.next.map(n => `<span class="badge-item">${n}</span>`).join('')}</div>
-
-                <strong>📊 Overall Score</strong>
-                <div class="value" style="font-size:24px; font-weight:700; color:#a78bfa;">${breakdown.overall}%</div>
-            `;
-            feedbackBox.scrollTop = 0;
-        }
 
         // ============================================================
         // SEND ANSWER
@@ -1138,23 +1078,37 @@
                     stopTimer();
                     if (data.feedback) {
                         feedbackData = data.feedback;
-                        displayFeedback(data.feedback);
+                        displayFeedback(data.feedback, currentRound);
                     }
                 } else {
-                    addMessage(data.reply, 'agent');
-                    // Check if it's a follow-up or new question
-                    if (!data.reply.includes('elaborate') && !data.reply.includes('Can you share')) {
-                        questionCount++;
-                        updateCounter(questionCount);
-                        // Only start timer for new questions (not follow-ups)
-                        if (questionCount < 8) {
-                            startTimer(60);
+                    // Check if this is feedback for round completion
+                    if (data.feedback && data.reply.includes('Round')) {
+                        // Extract round number from message
+                        const roundMatch = data.reply.match(/Round (\d+)/);
+                        if (roundMatch) {
+                            currentRound = parseInt(roundMatch[1]);
+                            updateRound(currentRound);
                         }
+                        displayFeedback(data.feedback, currentRound);
+                        addMessage(data.reply, 'system');
+                        // Reset question counter for new round
+                        questionCount = 0;
+                        updateCounter(0);
+                        setInputEnabled(true);
+                        startTimer(60);
                     } else {
-                        // Follow-up question - give more time
-                        startTimer(45);
+                        addMessage(data.reply, 'agent');
+                        if (!data.reply.includes('elaborate') && !data.reply.includes('Can you share')) {
+                            questionCount++;
+                            updateCounter(questionCount);
+                            if (questionCount < 8) {
+                                startTimer(60);
+                            }
+                        } else {
+                            startTimer(45);
+                        }
+                        setInputEnabled(true);
                     }
-                    setInputEnabled(true);
                 }
             } else {
                 addMessage('⚠️ Failed to send message. Please try again.', 'system');
@@ -1171,7 +1125,6 @@
         hintBtn.addEventListener('click', async () => {
             if (isProcessing || interviewDone) return;
 
-            // Get the last question
             const lastMessage = chatBox.querySelector('.message.agent:last-child');
             if (!lastMessage) return;
 
@@ -1180,7 +1133,6 @@
             addMessage('💡 Generating hint...', 'system');
             showTyping();
 
-            // Simulate hint generation (or call API for hint)
             setTimeout(() => {
                 hideTyping();
                 const hints = [
@@ -1207,7 +1159,6 @@
             if (e.key === 'Enter') sendBtn.click();
         });
 
-        // Ctrl+Shift+R to reset
         document.addEventListener('keydown', (e) => {
             if (e.ctrlKey && e.shiftKey && e.key === 'R') {
                 e.preventDefault();
@@ -1224,6 +1175,7 @@
         setStatus('Online', 'online');
         updateCounter(0);
         updateScore(null);
+        updateRound(1);
         stopTimer();
 
         // ============================================================

@@ -1,6 +1,8 @@
 import os
 import json
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 import httpx
@@ -9,6 +11,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = FastAPI(title="AI Interview Agent")
+
+# ---------- Serve Web Interface ----------
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/ui")
+async def serve_ui():
+    return FileResponse("static/index.html")
 
 # ---------- Load Curriculum ----------
 with open("curriculum.json", "r", encoding="utf-8") as f:
@@ -74,81 +83,93 @@ async def call_llm(messages: List[Dict[str, str]], temperature: float = 0.7) -> 
         data = response.json()
         return data["choices"][0]["message"]["content"].strip()
 
-# ---------- Pre-written questions (fallback) ----------
-FALLBACK_QUESTIONS = {
-    7: "Can you explain what embeddings are and why they are important in AI?",
-    8: "What are vector databases and how do they differ from traditional databases?",
-    10: "What is a retrieval and matching engine in the context of RAG?",
-    12: "What are the fundamentals of prompt engineering?",
-    16: "How do you build a chat API endpoint with FastAPI?",
-    22: "What is multi-agent orchestration and when would you use it?",
-    23: "Can you explain the Model Context Protocol (MCP) and its purpose?",
-    31: "Can you describe the architecture of your capstone project?"
-}
-
+# ---------- Core Interview Functions ----------
 async def generate_question(day: int, candidate: Candidate) -> str:
-    """Generate an interview question based on the day."""
-    # Try to use pre-written question first
-    if day in FALLBACK_QUESTIONS:
-        return FALLBACK_QUESTIONS[day]
-    
+    """Generate an interview question based on the day and candidate profile."""
     day_data = DAYS_LOOKUP.get(day)
     if not day_data:
-        return f"Can you describe what you learned on Day {day}?"
+        return "Can you describe what you learned in this cohort?"
     
+    objectives = day_data.get("objectives", [])
+    tools = day_data.get("tools", [])
     title = day_data.get("title", f"Day {day}")
     
     prompt = f"""
-You are an AI interviewer. Generate a technical interview question for Day {day}: {title}.
-The candidate is a {candidate.member.jobRole} with {candidate.member.yearsExperience} years of experience.
-Return ONLY the question text.
+You are an AI interviewer conducting a technical interview.
+
+Generate a technical interview question for Day {day}: {title}.
+
+Learning Objectives: {objectives}
+Tools Used: {tools}
+
+Candidate Profile:
+- Role: {candidate.member.jobRole}
+- Experience: {candidate.member.yearsExperience} years
+- Education: {candidate.member.education}
+
+The question should be:
+- Clear and open-ended
+- Test understanding of core concepts
+- Appropriate for the candidate's experience level
+
+Return ONLY the question text, nothing else.
 """
     try:
         response = await call_llm([{"role": "user", "content": prompt}], temperature=0.8)
         return response
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"Error generating question: {e}")
         return f"Can you explain the key concepts you learned from Day {day}: {title}?"
 
-def is_answer_sufficient(answer: str) -> bool:
-    """Simple check: if answer has at least 15 words, it's sufficient."""
-    word_count = len(answer.split())
-    if word_count >= 15:
-        return True
-    return False
+async def evaluate_answer(question: str, answer: str) -> str:
+    """Evaluate if the answer is sufficient or needs follow-up."""
+    prompt = f"""
+You are evaluating a candidate's answer in a technical interview.
 
-def generate_fallback_feedback(history: List[Dict[str, str]]) -> Dict[str, Any]:
-    """Generate simple feedback without LLM."""
-    # Count how many answers were detailed
-    detailed_answers = 0
-    for msg in history:
-        if msg["role"] == "user":
-            if len(msg["content"].split()) >= 15:
-                detailed_answers += 1
+Question: {question}
+Candidate's Answer: {answer}
+
+Evaluate the answer quality. If the answer is sufficient (shows good understanding), reply with exactly "SUFFICIENT".
+If the answer needs more depth, generate a specific follow-up question to probe deeper.
+The follow-up should be a natural continuation of the conversation.
+
+Return ONLY "SUFFICIENT" OR a single follow-up question text.
+"""
+    try:
+        response = await call_llm([{"role": "user", "content": prompt}], temperature=0.5)
+        return response.strip()
+    except Exception as e:
+        print(f"Error evaluating answer: {e}")
+        return "SUFFICIENT"
+
+async def generate_feedback(history: List[Dict[str, str]]) -> Dict[str, Any]:
+    """Generate structured feedback from the interview transcript."""
+    transcript = "\n".join([f"{m['role'].upper()}: {m['content']}" for m in history])
     
-    total_questions = len([m for m in history if m["role"] == "assistant"])
-    score = int((detailed_answers / max(total_questions, 1)) * 100)
-    
-    if score >= 70:
+    prompt = f"""
+Based on the following interview transcript, provide structured feedback in JSON format.
+
+Transcript:
+{transcript}
+
+Return ONLY JSON with this exact structure:
+{{
+    "summary": "Overall summary of the candidate's performance",
+    "strengths": ["Strength 1", "Strength 2", "Strength 3"],
+    "gaps": ["Gap 1", "Gap 2", "Gap 3"],
+    "next": ["Recommendation 1", "Recommendation 2", "Recommendation 3"]
+}}
+"""
+    try:
+        response = await call_llm([{"role": "user", "content": prompt}], temperature=0.3)
+        return json.loads(response)
+    except Exception as e:
+        print(f"Error generating feedback: {e}")
         return {
-            "summary": "Strong performance! The candidate demonstrated good understanding.",
-            "strengths": ["Clear explanations", "Good technical knowledge", "Confident responses"],
-            "gaps": ["Could provide more specific examples"],
-            "next": ["Continue with advanced topics", "Practice system design"]
-        }
-    elif score >= 40:
-        return {
-            "summary": "Moderate performance. Some topics were well understood.",
-            "strengths": ["Basic understanding of core concepts"],
-            "gaps": ["Need deeper technical explanations", "Some answers were brief"],
-            "next": ["Review the curriculum topics", "Practice explaining concepts"]
-        }
-    else:
-        return {
-            "summary": "The interview revealed significant gaps in understanding.",
-            "strengths": ["Showed willingness to learn"],
-            "gaps": ["Lack of technical depth", "Uncertainty in many answers"],
-            "next": ["Revisit the core modules", "Build more hands-on projects"]
+            "summary": "Candidate demonstrated understanding of core concepts.",
+            "strengths": ["Clear communication", "Technical knowledge"],
+            "gaps": ["Could provide more depth on some topics"],
+            "next": ["Review advanced concepts", "Practice system design"]
         }
 
 # ---------- API Endpoint ----------
@@ -212,7 +233,7 @@ async def interview(request: dict):
         
         # Check if interview is complete (8+ questions answered)
         if session["answered"] >= 8:
-            feedback = generate_fallback_feedback(session["history"])
+            feedback = await generate_feedback(session["history"])
             return InterviewResponse(
                 reply="Interview completed! Here's your structured feedback.",
                 done=True,

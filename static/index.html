@@ -1,1606 +1,511 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Interview Agent</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
-        /* ============================================================
-           CSS VARIABLES & RESET
-           ============================================================ */
-        :root {
-            --primary: #6366f1;
-            --primary-dark: #4f46e5;
-            --primary-light: #818cf8;
-            --secondary: #8b5cf6;
-            --accent: #34d399;
-            --accent-dark: #10b981;
-            --bg-dark: #0f0e17;
-            --bg-card: rgba(255, 255, 255, 0.04);
-            --text-primary: #ffffff;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --border-color: rgba(255, 255, 255, 0.06);
-            --shadow: 0 25px 80px rgba(0, 0, 0, 0.5);
-            --radius: 20px;
-            --radius-sm: 12px;
-            --transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: var(--bg-dark);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0f;
+            color: #fff;
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
             padding: 20px;
-            background-image:
-                radial-gradient(ellipse at 10% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
-                radial-gradient(ellipse at 90% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
         }
-
-        /* ============================================================
-           LIGHT MODE
-           ============================================================ */
-        body.light-mode {
-            background: #f1f5f9;
-            background-image:
-                radial-gradient(ellipse at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 50%),
-                radial-gradient(ellipse at 90% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
-        }
-
-        body.light-mode .container {
-            background: rgba(255, 255, 255, 0.85);
-            border-color: rgba(0, 0, 0, 0.06);
-            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.08);
-        }
-
-        body.light-mode .header h1 {
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        body.light-mode .header .sub {
-            color: #64748b;
-        }
-
-        body.light-mode .status-badge {
-            background: rgba(99, 102, 241, 0.08);
-            color: #4f46e5;
-            border-color: rgba(99, 102, 241, 0.15);
-        }
-
-        body.light-mode .status-badge .dot {
-            background: #4f46e5;
-        }
-
-        body.light-mode .chat-box {
-            background: rgba(0, 0, 0, 0.03);
-            border-color: rgba(0, 0, 0, 0.06);
-        }
-
-        body.light-mode .message.agent {
-            background: rgba(0, 0, 0, 0.04);
-            color: #1e293b;
-        }
-
-        body.light-mode .message.system {
-            background: rgba(251, 191, 36, 0.08);
-            color: #92400e;
-            border-color: rgba(251, 191, 36, 0.15);
-        }
-
-        body.light-mode .info-row {
-            color: #64748b;
-        }
-
-        body.light-mode .info-row strong {
-            color: #1e293b;
-        }
-
-        body.light-mode .input-area input {
-            background: rgba(0, 0, 0, 0.04);
-            border-color: rgba(0, 0, 0, 0.08);
-            color: #1e293b;
-        }
-
-        body.light-mode .input-area input::placeholder {
-            color: #94a3b8;
-        }
-
-        body.light-mode .input-area input:focus {
-            border-color: var(--primary);
-            background: rgba(99, 102, 241, 0.04);
-        }
-
-        body.light-mode .feedback-box {
-            background: rgba(16, 185, 129, 0.06);
-            color: #1e293b;
-        }
-
-        body.light-mode .feedback-box .badge-item {
-            background: rgba(99, 102, 241, 0.08);
-            color: #4f46e5;
-        }
-
-        body.light-mode .footer {
-            color: #94a3b8;
-        }
-
-        body.light-mode .theme-toggle {
-            background: rgba(0, 0, 0, 0.04);
-            border-color: rgba(0, 0, 0, 0.06);
-            color: #1e293b;
-        }
-
-        body.light-mode .question-counter {
-            color: #64748b;
-        }
-
-        body.light-mode .question-counter strong {
-            color: #1e293b;
-        }
-
-        body.light-mode .badge-display .badge-label {
-            color: #64748b;
-        }
-
-        /* ============================================================
-           CONTAINER
-           ============================================================ */
         .container {
-            background: var(--bg-card);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border-radius: var(--radius);
-            border: 1px solid var(--border-color);
-            box-shadow: var(--shadow);
-            width: 820px;
+            background: #14141e;
+            border-radius: 24px;
+            border: 1px solid #2a2a3a;
+            width: 750px;
             max-width: 100%;
-            padding: 32px;
-            max-height: 98vh;
+            padding: 30px;
+            max-height: 95vh;
             display: flex;
             flex-direction: column;
-            transition: var(--transition);
-            position: relative;
-            overflow: hidden;
         }
-
-        /* Glow effect */
-        .container::before {
-            content: '';
-            position: absolute;
-            top: -2px;
-            left: -2px;
-            right: -2px;
-            bottom: -2px;
-            border-radius: var(--radius);
-            background: linear-gradient(135deg, transparent 40%, rgba(99, 102, 241, 0.08) 60%, transparent 80%);
-            z-index: -1;
-            filter: blur(20px);
-            opacity: 0.5;
-        }
-
-        /* ============================================================
-           HEADER
-           ============================================================ */
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .header .logo {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            margin-bottom: 2px;
-        }
-
-        .header .icon {
-            font-size: 36px;
-            animation: float 6s ease-in-out infinite;
-        }
-
-        @keyframes float {
-            0%,
-            100% {
-                transform: translateY(0);
-            }
-            50% {
-                transform: translateY(-6px);
-            }
-        }
-
-        .header h1 {
-            font-size: 28px;
-            font-weight: 800;
-            background: linear-gradient(135deg, #818cf8, #a78bfa, #34d399);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            letter-spacing: -0.5px;
-        }
-
-        .header .sub {
-            color: var(--text-secondary);
-            font-size: 13px;
-            font-weight: 400;
-            margin-top: 2px;
-            letter-spacing: 0.3px;
-        }
-
-        .header .sub span {
-            color: var(--primary-light);
-            font-weight: 500;
-        }
-
-        /* ============================================================
-           TOP BAR
-           ============================================================ */
+        .header { text-align: center; margin-bottom: 18px; }
+        .header h1 { font-size: 28px; background: linear-gradient(135deg, #818cf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header p { color: #6b7280; font-size: 14px; margin-top: 4px; }
         .top-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            margin-bottom: 10px;
             flex-wrap: wrap;
-            gap: 12px;
-            margin: 8px 0 14px;
-        }
-
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
             gap: 8px;
-            font-size: 12px;
-            font-weight: 600;
-            padding: 6px 18px;
-            border-radius: 30px;
-            background: rgba(16, 185, 129, 0.12);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.15);
-            transition: var(--transition);
         }
-
-        .status-badge .dot {
+        .status {
+            font-size: 12px;
+            color: #34d399;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status .dot {
             width: 8px;
             height: 8px;
             border-radius: 50%;
             background: #34d399;
             display: inline-block;
-            animation: pulse-dot 1.8s ease-in-out infinite;
+            animation: pulse 1.5s infinite;
         }
-
-        @keyframes pulse-dot {
-            0%,
-            100% {
-                transform: scale(1);
-                opacity: 1;
-            }
-            50% {
-                transform: scale(1.3);
-                opacity: 0.6;
-            }
-        }
-
-        .status-badge.thinking {
-            background: rgba(251, 191, 36, 0.12);
-            color: #fbbf24;
-            border-color: rgba(251, 191, 36, 0.15);
-        }
-
-        .status-badge.thinking .dot {
-            background: #fbbf24;
-        }
-
-        .status-badge.completed {
-            background: rgba(99, 102, 241, 0.12);
-            color: #818cf8;
-            border-color: rgba(99, 102, 241, 0.15);
-        }
-
-        .status-badge.completed .dot {
-            background: #818cf8;
-        }
-
-        .top-controls {
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        .info {
             display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .timer {
+            gap: 16px;
             font-size: 13px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            min-width: 70px;
-            text-align: right;
-            transition: var(--transition);
+            color: #6b7280;
         }
-
-        .timer.warning {
-            color: #f59e0b;
-        }
-
-        .timer.danger {
-            color: #ef4444;
-            animation: pulse-timer 1s ease-in-out infinite;
-        }
-
-        @keyframes pulse-timer {
-            0%,
-            100% {
-                opacity: 1;
-            }
-            50% {
-                opacity: 0.4;
-            }
-        }
-
-        .theme-toggle {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border-color);
-            border-radius: 30px;
-            padding: 6px 14px;
-            color: var(--text-secondary);
-            cursor: pointer;
-            font-size: 16px;
-            transition: var(--transition);
-            backdrop-filter: blur(8px);
-        }
-
-        .theme-toggle:hover {
-            background: rgba(255, 255, 255, 0.08);
-            transform: scale(1.04);
-        }
-
-        /* ============================================================
-           PROGRESS
-           ============================================================ */
-        .progress-container {
+        .info span { color: #e5e7eb; font-weight: 600; }
+        .q-type { font-size: 11px; color: #818cf8; background: rgba(99,102,241,0.1); padding: 2px 10px; border-radius: 20px; border: 1px solid rgba(99,102,241,0.2); }
+        .progress {
             width: 100%;
             height: 4px;
-            background: rgba(255, 255, 255, 0.06);
+            background: #2a2a3a;
             border-radius: 10px;
-            margin: 4px 0 14px;
+            margin: 6px 0 14px;
             overflow: hidden;
-            position: relative;
         }
-
-        .progress-container .glow {
-            position: absolute;
-            right: 0;
-            top: -2px;
-            width: 60px;
-            height: 8px;
-            background: radial-gradient(ellipse, rgba(99, 102, 241, 0.3), transparent);
-            filter: blur(4px);
-            border-radius: 10px;
-        }
-
         .progress-bar {
             height: 100%;
-            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
-            border-radius: 10px;
-            transition: width 0.6s ease;
+            background: linear-gradient(90deg, #818cf8, #34d399);
             width: 0%;
-            position: relative;
-        }
-
-        .progress-bar::after {
-            content: '';
-            position: absolute;
-            right: 0;
-            top: -2px;
-            width: 30px;
-            height: 8px;
-            background: radial-gradient(ellipse, rgba(255, 255, 255, 0.4), transparent);
+            transition: width 0.5s ease;
             border-radius: 10px;
-            filter: blur(2px);
         }
-
-        /* ============================================================
-           INFO ROW
-           ============================================================ */
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-            color: var(--text-secondary);
-            font-size: 12px;
-            font-weight: 500;
-        }
-
-        .info-row strong {
-            color: var(--text-primary);
-            font-weight: 600;
-        }
-
-        .info-row .badge-info {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        /* ============================================================
-           CHAT BOX
-           ============================================================ */
-        .chat-box {
-            background: rgba(0, 0, 0, 0.25);
-            border-radius: var(--radius-sm);
+        .chat {
+            background: #0f0f18;
+            border-radius: 16px;
             padding: 20px;
-            height: 360px;
+            height: 340px;
             overflow-y: auto;
-            border: 1px solid var(--border-color);
-            margin: 0 0 14px 0;
-            transition: var(--transition);
-            scroll-behavior: smooth;
+            border: 1px solid #2a2a3a;
+            margin-bottom: 14px;
         }
-
-        .chat-box::-webkit-scrollbar {
-            width: 4px;
-        }
-
-        .chat-box::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .chat-box::-webkit-scrollbar-thumb {
-            background: rgba(99, 102, 241, 0.3);
-            border-radius: 10px;
-        }
-
-        /* ============================================================
-           MESSAGES
-           ============================================================ */
-        .message {
-            padding: 14px 20px;
-            border-radius: 14px;
-            margin-bottom: 12px;
+        .chat::-webkit-scrollbar { width: 4px; }
+        .chat::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 10px; }
+        .msg {
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 10px;
             max-width: 88%;
-            word-wrap: break-word;
-            line-height: 1.7;
-            animation: slideUp 0.4s ease;
+            line-height: 1.6;
             font-size: 14px;
-            position: relative;
+            animation: slide 0.3s ease;
         }
-
-        @keyframes slideUp {
-            from {
-                opacity: 0;
-                transform: translateY(12px) scale(0.98);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        .message.user {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: #fff;
+        @keyframes slide { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+        .msg.user {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
             margin-left: auto;
-            border-bottom-right-radius: 4px;
-            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.25);
         }
-
-        .message.agent {
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-            border-bottom-left-radius: 4px;
+        .msg.agent {
+            background: #1f1f2e;
+            color: #e5e7eb;
         }
-
-        .message.system {
-            background: rgba(251, 191, 36, 0.08);
+        .msg.aptitude {
+            background: #1a1a2e;
+            color: #fcd34d;
+            border-left: 3px solid #f59e0b;
+        }
+        .msg.system {
+            background: #1a1a2e;
             color: #fcd34d;
             text-align: center;
             max-width: 100%;
-            font-size: 12px;
-            border: 1px solid rgba(251, 191, 36, 0.08);
-            border-radius: 10px;
+            font-size: 13px;
+            border: 1px solid #2a2a3a;
         }
-
-        .message .sender {
-            font-size: 10px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            opacity: 0.4;
-            margin-bottom: 4px;
-            display: block;
-        }
-
-        .message.user .sender {
-            opacity: 0.7;
-        }
-
-        /* ============================================================
-           TYPING INDICATOR
-           ============================================================ */
-        .typing-indicator {
+        .msg .tag { font-size: 10px; opacity: 0.6; display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .typing {
             display: none;
-            padding: 10px 18px;
-            background: rgba(255, 255, 255, 0.04);
-            border-radius: 14px;
+            padding: 10px 16px;
+            background: #1f1f2e;
+            border-radius: 12px;
             max-width: 60px;
             margin-bottom: 10px;
-            border: 1px solid var(--border-color);
         }
-
-        .typing-indicator span {
+        .typing span {
             display: inline-block;
             width: 8px;
             height: 8px;
-            background: var(--text-muted);
+            background: #6b7280;
             border-radius: 50%;
             margin: 0 2px;
-            animation: typing-bounce 1.4s infinite both;
+            animation: bounce 1.4s infinite;
         }
-
-        .typing-indicator span:nth-child(2) {
-            animation-delay: 0.2s;
-        }
-        .typing-indicator span:nth-child(3) {
-            animation-delay: 0.4s;
-        }
-
-        @keyframes typing-bounce {
-            0%,
-            80%,
-            100% {
-                transform: scale(0.6);
-                opacity: 0.4;
-            }
-            40% {
-                transform: scale(1);
-                opacity: 1;
-            }
-        }
-
-        /* ============================================================
-           INPUT AREA
-           ============================================================ */
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
         .input-area {
             display: flex;
             gap: 12px;
-            margin-top: 4px;
         }
-
         .input-area input {
             flex: 1;
-            padding: 14px 22px;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border-color);
+            padding: 14px 20px;
+            background: #0f0f18;
+            border: 1px solid #2a2a3a;
             border-radius: 30px;
             font-size: 14px;
-            color: var(--text-primary);
-            font-family: 'Inter', sans-serif;
+            color: #e5e7eb;
             outline: none;
-            transition: var(--transition);
-            backdrop-filter: blur(8px);
+            transition: 0.3s;
         }
-
-        .input-area input::placeholder {
-            color: var(--text-muted);
-            font-weight: 400;
-        }
-
-        .input-area input:focus {
-            border-color: var(--primary);
-            background: rgba(99, 102, 241, 0.05);
-            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.06);
-        }
-
-        .input-area input:disabled {
-            opacity: 0.3;
-            cursor: not-allowed;
-        }
-
-        /* ============================================================
-           BUTTONS
-           ============================================================ */
+        .input-area input:focus { border-color: #818cf8; }
+        .input-area input:disabled { opacity: 0.4; cursor: not-allowed; }
+        .input-area input::placeholder { color: #4a4a5a; }
         .btn {
-            padding: 14px 28px;
+            padding: 14px 24px;
             border: none;
             border-radius: 30px;
             font-weight: 600;
-            font-size: 13px;
-            font-family: 'Inter', sans-serif;
+            font-size: 14px;
             cursor: pointer;
-            transition: var(--transition);
-            color: #fff;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            letter-spacing: 0.3px;
-            position: relative;
-            overflow: hidden;
+            transition: 0.3s;
+            color: white;
         }
-
-        .btn::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent);
-            opacity: 0;
-            transition: var(--transition);
-        }
-
-        .btn:hover::after {
-            opacity: 1;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.25);
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 40px rgba(99, 102, 241, 0.35);
-        }
-
-        .btn-primary:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .btn-success {
-            background: linear-gradient(135deg, #10b981, #059669);
-            box-shadow: 0 8px 30px rgba(16, 185, 129, 0.25);
-        }
-
-        .btn-success:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 40px rgba(16, 185, 129, 0.35);
-        }
-
-        .btn-success:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .btn-danger {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-            box-shadow: 0 8px 30px rgba(239, 68, 68, 0.2);
-        }
-
-        .btn-danger:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 40px rgba(239, 68, 68, 0.3);
-        }
-
-        .btn-export {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            box-shadow: 0 8px 30px rgba(245, 158, 11, 0.2);
-        }
-
-        .btn-export:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 40px rgba(245, 158, 11, 0.3);
-        }
-
-        .btn-export:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .btn-hint {
-            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-            box-shadow: 0 8px 30px rgba(139, 92, 246, 0.2);
-        }
-
-        .btn-hint:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 40px rgba(139, 92, 246, 0.3);
-        }
-
-        .btn-hint:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            transform: none;
-        }
-
+        .btn-primary { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+        .btn-primary:hover:not(:disabled) { transform: scale(1.02); }
+        .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-success { background: linear-gradient(135deg, #059669, #10b981); }
+        .btn-success:hover:not(:disabled) { transform: scale(1.02); }
+        .btn-success:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { transform: scale(1.02); }
+        .btn-export { background: #d97706; }
+        .btn-export:hover:not(:disabled) { transform: scale(1.02); }
+        .btn-export:disabled { opacity: 0.4; cursor: not-allowed; }
         .btn-group {
             display: flex;
             gap: 10px;
-            margin: 6px 0 12px;
+            margin: 10px 0;
             flex-wrap: wrap;
         }
-
-        .btn-group .btn {
-            flex: 1;
-            text-align: center;
-            padding: 12px 16px;
-            min-width: 70px;
-            font-size: 12px;
-        }
-
-        /* ============================================================
-           FEEDBACK BOX
-           ============================================================ */
-        .feedback-box {
+        .btn-group .btn { flex: 1; text-align: center; padding: 10px 14px; font-size: 13px; }
+        .feedback {
             margin-top: 14px;
-            background: rgba(16, 185, 129, 0.05);
-            border: 1px solid rgba(16, 185, 129, 0.12);
-            padding: 20px;
-            border-radius: var(--radius-sm);
-            font-size: 14px;
+            background: #0f0f18;
+            border: 1px solid #2a2a3a;
+            padding: 18px;
+            border-radius: 14px;
             display: none;
-            max-height: 260px;
+            max-height: 200px;
             overflow-y: auto;
-            color: var(--text-primary);
-            transition: var(--transition);
+            font-size: 14px;
         }
-
-        .feedback-box::-webkit-scrollbar {
-            width: 3px;
-        }
-
-        .feedback-box::-webkit-scrollbar-thumb {
-            background: rgba(99, 102, 241, 0.3);
-            border-radius: 10px;
-        }
-
-        .feedback-box strong {
-            color: var(--primary-light);
-            display: block;
-            margin-top: 14px;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            font-weight: 600;
-        }
-
-        .feedback-box strong:first-child {
-            margin-top: 0;
-        }
-
-        .feedback-box .value {
-            margin-top: 4px;
-            padding-left: 12px;
-            font-weight: 400;
-            line-height: 1.6;
-        }
-
-        .feedback-box .badge-item {
+        .feedback strong { color: #818cf8; display: block; margin-top: 12px; font-size: 12px; text-transform: uppercase; }
+        .feedback strong:first-child { margin-top: 0; }
+        .feedback .val { margin-top: 4px; padding-left: 10px; }
+        .feedback .tag {
             display: inline-block;
-            background: rgba(99, 102, 241, 0.1);
-            padding: 4px 14px;
+            background: #1f1f2e;
+            padding: 4px 12px;
             border-radius: 20px;
             margin: 3px 4px 3px 0;
-            font-size: 12px;
-            color: var(--primary-light);
-            border: 1px solid rgba(99, 102, 241, 0.06);
+            font-size: 13px;
+            color: #a78bfa;
+            border: 1px solid #2a2a3a;
         }
-
-        .feedback-box .score-big {
-            font-size: 32px;
-            font-weight: 800;
-            color: var(--accent);
-            display: block;
-            text-align: center;
-            margin: 8px 0;
-        }
-
-        .feedback-box .score-label {
-            text-align: center;
-            font-size: 12px;
-            color: var(--text-muted);
-            display: block;
-        }
-
-        /* ============================================================
-           BADGE DISPLAY
-           ============================================================ */
-        .badge-display {
-            text-align: center;
-            font-size: 52px;
-            margin: 8px 0;
-            display: none;
-            animation: popIn 0.5s ease;
-        }
-
-        @keyframes popIn {
-            0% {
-                transform: scale(0.5);
-                opacity: 0;
-            }
-            70% {
-                transform: scale(1.1);
-            }
-            100% {
-                transform: scale(1);
-                opacity: 1;
-            }
-        }
-
-        .badge-display .badge-label {
-            font-size: 15px;
+        .score-big { font-size: 32px; font-weight: 700; color: #34d399; text-align: center; display: block; margin: 6px 0; }
+        .footer { text-align: center; margin-top: 14px; font-size: 11px; color: #4a4a5a; }
+        .q-badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-left: 8px;
             font-weight: 600;
-            color: var(--text-secondary);
-            display: block;
-            margin-top: 2px;
         }
-
-        /* ============================================================
-           FOOTER
-           ============================================================ */
-        .footer {
-            text-align: center;
-            margin-top: 14px;
-            font-size: 11px;
-            color: var(--text-muted);
-            display: flex;
-            justify-content: center;
-            gap: 16px;
-            flex-wrap: wrap;
-            letter-spacing: 0.3px;
-        }
-
-        .footer a {
-            color: var(--primary-light);
-            text-decoration: none;
-            font-weight: 500;
-            transition: var(--transition);
-        }
-
-        .footer a:hover {
-            color: var(--accent);
-        }
-
-        /* ============================================================
-           RESPONSIVE
-           ============================================================ */
-        @media (max-width: 680px) {
-            .container {
-                padding: 18px;
-                max-height: 100vh;
-                border-radius: 16px;
-            }
-            .chat-box {
-                height: 280px;
-                padding: 14px;
-            }
-            .btn {
-                padding: 10px 14px;
-                font-size: 11px;
-            }
-            .btn-group .btn {
-                padding: 10px 12px;
-                font-size: 11px;
-                min-width: 50px;
-            }
-            .header h1 {
-                font-size: 22px;
-            }
-            .message {
-                font-size: 13px;
-                padding: 10px 14px;
-                max-width: 92%;
-            }
-            .top-bar {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 8px;
-            }
-            .timer {
-                text-align: center;
-            }
-            .top-controls {
-                justify-content: center;
-            }
-            .info-row {
-                font-size: 11px;
-                flex-wrap: wrap;
-                gap: 4px;
-            }
-            .feedback-box {
-                padding: 14px;
-                font-size: 13px;
-                max-height: 200px;
-            }
-            .input-area input {
-                padding: 12px 16px;
-                font-size: 13px;
-            }
-            .badge-display {
-                font-size: 40px;
-            }
-        }
-
-        @media (max-width: 400px) {
-            .container {
-                padding: 12px;
-            }
-            .btn-group {
-                gap: 6px;
-            }
-            .btn-group .btn {
-                padding: 8px 10px;
-                font-size: 10px;
-                min-width: 40px;
-            }
-            .chat-box {
-                height: 220px;
-                padding: 10px;
-            }
-            .header h1 {
-                font-size: 18px;
-            }
+        .q-badge.technical { background: rgba(99,102,241,0.2); color: #818cf8; border: 1px solid rgba(99,102,241,0.2); }
+        .q-badge.aptitude { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
+        @media (max-width: 640px) {
+            .container { padding: 16px; }
+            .chat { height: 240px; padding: 14px; }
+            .btn { padding: 10px 14px; font-size: 12px; }
+            .btn-group .btn { padding: 8px 10px; font-size: 11px; }
+            .header h1 { font-size: 22px; }
+            .info { font-size: 11px; gap: 10px; }
         }
     </style>
 </head>
 <body>
 
-    <div class="container">
-
-        <!-- ============================================================
-        HEADER
-        ============================================================ -->
-        <div class="header">
-            <div class="logo">
-                <span class="icon">🧠</span>
-                <h1>AI Interview Agent</h1>
-            </div>
-            <div class="sub">
-                <span>ABTalks</span> AI Cohort · Technical Interview Simulator
-            </div>
-        </div>
-
-        <!-- ============================================================
-        TOP BAR
-        ============================================================ -->
-        <div class="top-bar">
-            <span class="status-badge online" id="statusBadge">
-                <span class="dot"></span> Online
-            </span>
-            <div class="top-controls">
-                <span class="timer" id="timer">⏱️ --</span>
-                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
-            </div>
-        </div>
-
-        <!-- ============================================================
-        PROGRESS
-        ============================================================ -->
-        <div class="progress-container">
-            <div class="progress-bar" id="progressBar"></div>
-            <div class="glow"></div>
-        </div>
-
-        <!-- ============================================================
-        INFO ROW
-        ============================================================ -->
-        <div class="info-row">
-            <span class="badge-info">📝 <strong id="qCount">0/8</strong></span>
-            <span class="badge-info">⭐ Score: <strong id="scoreValue">--</strong></span>
-            <span class="badge-info">🔄 Round: <strong id="roundValue">1</strong></span>
-        </div>
-
-        <!-- ============================================================
-        CHAT BOX
-        ============================================================ -->
-        <div class="chat-box" id="chatBox">
-            <div class="message system">
-                👋 Welcome! Click <strong>"Start Interview"</strong> below to begin your technical interview.
-            </div>
-        </div>
-
-        <!-- ============================================================
-        TYPING INDICATOR
-        ============================================================ -->
-        <div class="typing-indicator" id="typingIndicator">
-            <span></span><span></span><span></span>
-        </div>
-
-        <!-- ============================================================
-        BUTTON GROUP
-        ============================================================ -->
-        <div class="btn-group">
-            <button class="btn btn-success" id="startBtn">▶ Start Interview</button>
-            <button class="btn btn-hint" id="hintBtn" disabled>💡 Hint</button>
-            <button class="btn btn-danger" id="resetBtn">⟳ Reset</button>
-            <button class="btn btn-export" id="exportBtn" disabled>📥 Export</button>
-        </div>
-
-        <!-- ============================================================
-        INPUT AREA
-        ============================================================ -->
-        <div class="input-area">
-            <input type="text" id="userInput" placeholder="Type your answer here..." disabled />
-            <button class="btn btn-primary" id="sendBtn" disabled>Send</button>
-        </div>
-
-        <!-- ============================================================
-        BADGE DISPLAY
-        ============================================================ -->
-        <div class="badge-display" id="badgeDisplay">
-            <span id="badgeIcon">🥇</span>
-            <span class="badge-label" id="badgeLabel">Excellent</span>
-        </div>
-
-        <!-- ============================================================
-        FEEDBACK BOX
-        ============================================================ -->
-        <div class="feedback-box" id="feedbackBox"></div>
-
-        <!-- ============================================================
-        FOOTER
-        ============================================================ -->
-        <div class="footer">
-            <span>⚡ Powered by Groq Llama 3 70B</span>
-            <span>•</span>
-            <span>Built for <a href="#" target="_blank">ABTalks Hackathon</a></span>
-        </div>
-
+<div class="container">
+    <div class="header">
+        <h1>🧠 AI Interview Agent</h1>
+        <p>Technical & Aptitude Interview · Powered by Groq AI</p>
     </div>
 
-    <!-- ============================================================
-    JAVASCRIPT
-    ============================================================ -->
-    <script>
-        // ============================================================
-        // DOM REFS
-        // ============================================================
-        const chatBox = document.getElementById('chatBox');
-        const userInput = document.getElementById('userInput');
-        const sendBtn = document.getElementById('sendBtn');
-        const startBtn = document.getElementById('startBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const hintBtn = document.getElementById('hintBtn');
-        const exportBtn = document.getElementById('exportBtn');
-        const feedbackBox = document.getElementById('feedbackBox');
-        const typingIndicator = document.getElementById('typingIndicator');
-        const statusBadge = document.getElementById('statusBadge');
-        const qCount = document.getElementById('qCount');
-        const progressBar = document.getElementById('progressBar');
-        const timerDisplay = document.getElementById('timer');
-        const scoreValue = document.getElementById('scoreValue');
-        const roundValue = document.getElementById('roundValue');
-        const badgeDisplay = document.getElementById('badgeDisplay');
-        const badgeIcon = document.getElementById('badgeIcon');
-        const badgeLabel = document.getElementById('badgeLabel');
-        const themeToggle = document.getElementById('themeToggle');
+    <div class="top-bar">
+        <div class="status"><span class="dot"></span> <span id="statusText">Online</span></div>
+        <div class="info">
+            <span>📝 <span id="qCount">0/8</span></span>
+            <span>⭐ <span id="scoreDisplay">--</span></span>
+            <span>🔄 Round <span id="roundDisplay">1</span></span>
+        </div>
+    </div>
 
-        // ============================================================
-        // STATE
-        // ============================================================
-        let sessionId = 'session-' + Date.now();
-        let interviewDone = false;
-        let isProcessing = false;
-        let questionCount = 0;
-        let timerInterval = null;
-        let timeLeft = 60;
-        let feedbackData = null;
-        let currentRound = 1;
-        let totalScore = 0;
-        let answeredQuestions = 0;
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
 
-        // ============================================================
-        // HELPERS
-        // ============================================================
-        function addMessage(text, sender) {
-            const div = document.createElement('div');
-            div.className = 'message ' + sender;
-            if (sender === 'user') {
-                div.innerHTML = `<span class="sender">🧑 You</span>${text}`;
-            } else if (sender === 'agent') {
-                div.innerHTML = `<span class="sender">🤖 Interviewer</span>${text}`;
-            } else {
-                div.textContent = text;
-            }
-            chatBox.appendChild(div);
-            chatBox.scrollTop = chatBox.scrollHeight;
+    <div class="chat" id="chatBox">
+        <div class="msg system">👋 Click <strong>"Start Interview"</strong> below to begin.</div>
+    </div>
+
+    <div class="typing" id="typing"><span></span><span></span><span></span></div>
+
+    <div class="btn-group">
+        <button class="btn btn-success" id="startBtn">▶ Start Interview</button>
+        <button class="btn btn-danger" id="resetBtn">⟳ Reset</button>
+        <button class="btn btn-export" id="exportBtn" disabled>📥 Export</button>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Type your answer..." disabled>
+        <button class="btn btn-primary" id="sendBtn" disabled>Send</button>
+    </div>
+
+    <div class="feedback" id="feedbackBox"></div>
+    <div class="footer">Groq Llama 3 70B · ABTalks Hackathon</div>
+</div>
+
+<script>
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const typing = document.getElementById('typing');
+    const statusText = document.getElementById('statusText');
+    const qCount = document.getElementById('qCount');
+    const progressBar = document.getElementById('progressBar');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const roundDisplay = document.getElementById('roundDisplay');
+
+    let sessionId = 's-' + Date.now();
+    let running = false;
+    let done = false;
+    let processing = false;
+    let questions = 0;
+
+    function addMsg(text, type, qType = null) {
+        const div = document.createElement('div');
+        div.className = 'msg ' + type;
+        let content = text;
+        if (qType) {
+            const badge = qType === 'technical' ? '🛠️ Technical' : '🧠 Aptitude';
+            content = `<span class="tag">${badge}</span>${text}`;
         }
+        div.innerHTML = content;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
 
-        function showTyping() {
-            typingIndicator.style.display = 'block';
-            chatBox.scrollTop = chatBox.scrollHeight;
+    function showTyping() { typing.style.display = 'block'; chatBox.scrollTop = chatBox.scrollHeight; }
+    function hideTyping() { typing.style.display = 'none'; }
+    function setStatus(text) { statusText.textContent = text; }
+    function updateProgress(q) { const pct = Math.min((q / 8) * 100, 100); progressBar.style.width = pct + '%'; qCount.textContent = q + '/8'; }
+    function setInput(enabled) { userInput.disabled = !enabled; sendBtn.disabled = !enabled; if (enabled) userInput.focus(); }
+
+    async function callAPI(data) {
+        try {
+            const res = await fetch('/api/interview', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (!res.ok) throw new Error('API error');
+            return await res.json();
+        } catch (e) {
+            addMsg('⚠️ Error: ' + e.message, 'system');
+            return null;
         }
+    }
 
-        function hideTyping() {
-            typingIndicator.style.display = 'none';
-        }
+    async function startInterview() {
+        if (processing) return;
+        chatBox.innerHTML = '';
+        feedbackBox.style.display = 'none';
+        feedbackBox.innerHTML = '';
+        questions = 0;
+        done = false;
+        sessionId = 's-' + Date.now();
+        updateProgress(0);
+        scoreDisplay.textContent = '--';
+        roundDisplay.textContent = '1';
+        exportBtn.disabled = true;
+        startBtn.disabled = true;
+        setInput(false);
+        processing = true;
 
-        function setStatus(text, type = 'online') {
-            statusBadge.innerHTML = `<span class="dot"></span> ${text}`;
-            statusBadge.className = 'status-badge ' + type;
-        }
+        const candidate = {
+            member: {
+                id: 'CAND-001',
+                name: 'Sarah Johnson',
+                jobRole: 'Senior Data Engineer',
+                yearsExperience: 9,
+                education: 'MS Computer Science',
+                status: 'COMPLETED'
+            },
+            missions: [
+                { day: 7, title: 'Embeddings Explained', passed: true, attempts: 1 },
+                { day: 8, title: 'Vector Databases Overview', passed: true, attempts: 1 },
+                { day: 10, title: 'Retrieval & Matching Engine', passed: true, attempts: 2 },
+                { day: 12, title: 'Prompt Engineering Fundamentals', passed: true, attempts: 4 },
+                { day: 16, title: 'Chatbot Backend & API Integration', passed: true, attempts: 1 },
+                { day: 22, title: 'Multi-Agent Orchestration', passed: true, attempts: 2 },
+                { day: 28, title: 'Docker & Kubernetes Deployment', passed: true, attempts: 3 },
+                { day: 31, title: 'Capstone Project & Final Demo', passed: true, attempts: 1 }
+            ],
+            signals: { commitDays: 28, missionsCompleted: 30, missionsFirstTry: 20 }
+        };
 
-        function updateProgress(answered, total = 8) {
-            const percent = Math.min((answered / total) * 100, 100);
-            progressBar.style.width = percent + '%';
-        }
+        showTyping();
+        const data = await callAPI({ sessionId, candidate });
+        hideTyping();
 
-        function updateCounter(answered) {
-            qCount.textContent = `${Math.min(answered, 8)}/8`;
-            updateProgress(answered);
-        }
-
-        function updateScore(score) {
-            if (score !== null && score !== undefined) {
-                scoreValue.textContent = score + '%';
-            } else {
-                scoreValue.textContent = '--';
-            }
-        }
-
-        function updateRound(round) {
-            roundValue.textContent = round;
-        }
-
-        function setInputEnabled(enabled) {
-            userInput.disabled = !enabled;
-            sendBtn.disabled = !enabled;
-            hintBtn.disabled = !enabled || interviewDone;
-            if (enabled) userInput.focus();
-        }
-
-        // ============================================================
-        // TIMER
-        // ============================================================
-        function startTimer(seconds = 60) {
-            clearInterval(timerInterval);
-            timeLeft = seconds;
-            timerDisplay.textContent = '⏱️ ' + timeLeft + 's';
-            timerDisplay.className = 'timer';
-
-            timerInterval = setInterval(() => {
-                timeLeft--;
-                timerDisplay.textContent = '⏱️ ' + timeLeft + 's';
-
-                if (timeLeft <= 10) {
-                    timerDisplay.className = 'timer danger';
-                } else if (timeLeft <= 20) {
-                    timerDisplay.className = 'timer warning';
-                }
-
-                if (timeLeft <= 0) {
-                    clearInterval(timerInterval);
-                    timerDisplay.textContent = '⏱️ Time\'s up!';
-                }
-            }, 1000);
-        }
-
-        function stopTimer() {
-            clearInterval(timerInterval);
-            timerDisplay.textContent = '⏱️ --';
-            timerDisplay.className = 'timer';
-        }
-
-        // ============================================================
-        // API CALLS
-        // ============================================================
-        async function callAPI(body) {
-            try {
-                const res = await fetch('/api/interview', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
-                });
-                if (!res.ok) {
-                    const errorText = await res.text();
-                    throw new Error(`API error (${res.status}): ${errorText}`);
-                }
-                return await res.json();
-            } catch (err) {
-                addMessage('⚠️ Error: ' + err.message, 'system');
-                console.error('API call failed:', err);
-                return null;
-            }
-        }
-
-        // ============================================================
-        // THEME TOGGLE
-        // ============================================================
-        themeToggle.addEventListener('click', () => {
-            document.body.classList.toggle('light-mode');
-            themeToggle.textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
-            localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
-        });
-
-        // Load saved theme
-        if (localStorage.getItem('theme') === 'light') {
-            document.body.classList.add('light-mode');
-            themeToggle.textContent = '☀️';
-        }
-
-        // ============================================================
-        // RESET
-        // ============================================================
-        function resetInterview() {
-            chatBox.innerHTML = '';
-            feedbackBox.style.display = 'none';
-            feedbackBox.innerHTML = '';
-            badgeDisplay.style.display = 'none';
-            interviewDone = false;
-            isProcessing = false;
-            questionCount = 0;
-            currentRound = 1;
-            totalScore = 0;
-            answeredQuestions = 0;
-            feedbackData = null;
-            sessionId = 'session-' + Date.now();
-            setInputEnabled(false);
+        if (data && !data.done) {
+            addMsg(data.reply, 'agent', 'technical');
+            questions = 1;
+            updateProgress(1);
+            setInput(true);
+            running = true;
+            startBtn.textContent = '✅ In Progress';
+            setStatus('Interviewing...');
+        } else {
+            addMsg('⚠️ Failed to start. Please try again.', 'system');
             startBtn.disabled = false;
             startBtn.textContent = '▶ Start Interview';
-            setStatus('Online', 'online');
-            updateCounter(0);
-            updateScore(null);
-            updateRound(1);
-            stopTimer();
-            exportBtn.disabled = true;
-            hintBtn.disabled = true;
-            addMessage('🔄 Interview reset. Click "Start Interview" to begin.', 'system');
+            setStatus('Error');
         }
+        processing = false;
+    }
 
-        // ============================================================
-        // EXPORT REPORT
-        // ============================================================
-        function exportReport() {
-            const feedbackHTML = feedbackBox.innerHTML;
-            const chatHTML = chatBox.innerHTML;
-            const badgeHTML = badgeDisplay.innerHTML;
-            const score = scoreValue.textContent;
-            const round = roundValue.textContent;
+    async function sendAnswer() {
+        if (processing || done || !running) return;
+        const msg = userInput.value.trim();
+        if (!msg) return;
 
-            const html = `
-                <html>
-                <head>
-                    <title>Interview Report - AI Interview Agent</title>
-                    <style>
-                        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; background: #f8fafc; }
-                        h1 { color: #6366f1; }
-                        .section { margin: 20px 0; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-                        .badge { font-size: 48px; }
-                        .feedback { background: #f1f5f9; padding: 20px; border-radius: 8px; }
-                        .chat-log { background: #f1f5f9; padding: 20px; border-radius: 8px; max-height: 400px; overflow-y: auto; }
-                        .message { padding: 8px 12px; margin: 4px 0; border-radius: 4px; }
-                        .user { background: #6366f1; color: white; text-align: right; }
-                        .agent { background: #e2e8f0; color: #1e293b; }
-                        .system { background: #fefcbf; color: #744210; text-align: center; }
-                        .footer { margin-top: 40px; text-align: center; color: #94a3b8; font-size: 12px; }
-                        hr { border: 1px solid #e2e8f0; }
-                        .score-big { font-size: 32px; font-weight: bold; color: #6366f1; }
-                    </style>
-                </head>
-                <body>
-                    <h1>🤖 AI Interview Report</h1>
-                    <p>Generated on: ${new Date().toLocaleString()}</p>
-                    <p>Round: ${round} | Score: <span class="score-big">${score}</span></p>
-                    <hr/>
+        addMsg(msg, 'user');
+        userInput.value = '';
+        setInput(false);
+        processing = true;
+        showTyping();
 
-                    <div class="section">
-                        <h2>🏅 Performance Badge</h2>
-                        <div class="badge">${badgeHTML || '🏆'}</div>
-                    </div>
+        const data = await callAPI({ sessionId, message: msg });
+        hideTyping();
 
-                    <div class="section">
-                        <h2>📊 Feedback</h2>
-                        <div class="feedback">${feedbackHTML}</div>
-                    </div>
-
-                    <div class="section">
-                        <h2>💬 Conversation Log</h2>
-                        <div class="chat-log">${chatHTML}</div>
-                    </div>
-
-                    <div class="footer">
-                        Powered by Groq Llama 3 70B · Built for ABTalks Hackathon
-                    </div>
-                </body>
-                </html>
-            `;
-
-            const blob = new Blob([html], { type: 'text/html' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = `interview-report-round-${round}-${new Date().toISOString().slice(0,10)}.html`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(link.href);
-        }
-
-        // ============================================================
-        // BADGE SYSTEM
-        // ============================================================
-        function getBadge(score) {
-            if (score >= 85) return { icon: '🥇', label: 'Excellent — Outstanding Performance!' };
-            if (score >= 70) return { icon: '🥈', label: 'Good — Solid Understanding!' };
-            if (score >= 50) return { icon: '🥉', label: 'Average — Room for Improvement' };
-            return { icon: '📚', label: 'Needs Improvement — Keep Learning!' };
-        }
-
-        function showBadge(score) {
-            const badge = getBadge(score);
-            badgeIcon.textContent = badge.icon;
-            badgeLabel.textContent = badge.label;
-            badgeDisplay.style.display = 'block';
-        }
-
-        // ============================================================
-        // DISPLAY FEEDBACK
-        // ============================================================
-        function displayFeedback(f, round) {
-            feedbackBox.style.display = 'block';
-
-            let score = 70;
-            if (f.summary.includes('Outstanding')) score = 90;
-            else if (f.summary.includes('Solid')) score = 75;
-            else if (f.summary.includes('improvement')) score = 50;
-            else score = 60;
-
-            totalScore = score;
-            updateScore(score);
-            showBadge(score);
-            exportBtn.disabled = false;
-
-            feedbackBox.innerHTML = `
-                <strong>📊 Round ${round} Feedback</strong>
-                <span class="score-label">Your Score</span>
-                <span class="score-big">${score}%</span>
-
-                <strong>Summary</strong>
-                <div class="value">${f.summary}</div>
-
-                <strong>💪 Strengths</strong>
-                <div class="value">${f.strengths.map(s => `<span class="badge-item">${s}</span>`).join('')}</div>
-
-                <strong>🔍 Gaps</strong>
-                <div class="value">${f.gaps.map(g => `<span class="badge-item">${g}</span>`).join('')}</div>
-
-                <strong>📌 Next Steps</strong>
-                <div class="value">${f.next.map(n => `<span class="badge-item">${n}</span>`).join('')}</div>
-            `;
-            feedbackBox.scrollTop = 0;
-        }
-
-        // ============================================================
-        // START INTERVIEW
-        // ============================================================
-        startBtn.addEventListener('click', async () => {
-            if (isProcessing) return;
-
-            if (startBtn.textContent === '▶ Start Interview' || startBtn.textContent === '▶ Start New Interview') {
-                chatBox.innerHTML = '';
-                feedbackBox.style.display = 'none';
-                feedbackBox.innerHTML = '';
-                badgeDisplay.style.display = 'none';
-                interviewDone = false;
-                questionCount = 0;
-                currentRound = 1;
-                totalScore = 0;
-                answeredQuestions = 0;
-                sessionId = 'session-' + Date.now();
-                updateCounter(0);
-                updateScore(null);
-                updateRound(1);
-                stopTimer();
-                exportBtn.disabled = true;
-                hintBtn.disabled = true;
-            }
-
-            startBtn.disabled = true;
-            startBtn.textContent = '⏳ Starting...';
-            setStatus('Thinking...', 'thinking');
-            isProcessing = true;
-            showTyping();
-
-            const candidate = {
-                member: {
-                    id: 'CAND-001',
-                    name: 'Sarah Johnson',
-                    jobRole: 'Senior Data Engineer',
-                    yearsExperience: 9,
-                    education: 'MS Computer Science',
-                    status: 'COMPLETED'
-                },
-                missions: [
-                    { day: 7, title: 'Embeddings Explained', passed: true, attempts: 1 },
-                    { day: 8, title: 'Vector Databases Overview', passed: true, attempts: 1 },
-                    { day: 10, title: 'Retrieval & Matching Engine', passed: true, attempts: 2 },
-                    { day: 12, title: 'Prompt Engineering Fundamentals', passed: true, attempts: 4 },
-                    { day: 16, title: 'Chatbot Backend & API Integration', passed: true, attempts: 1 },
-                    { day: 22, title: 'Multi-Agent Orchestration', passed: true, attempts: 2 },
-                    { day: 28, title: 'Docker & Kubernetes Deployment', passed: true, attempts: 3 },
-                    { day: 31, title: 'Capstone Project & Final Demo', passed: true, attempts: 1 }
-                ],
-                signals: { commitDays: 28, missionsCompleted: 30, missionsFirstTry: 20 }
-            };
-
-            const data = await callAPI({ sessionId, candidate });
-            hideTyping();
-
-            if (data && !data.done) {
-                addMessage(data.reply, 'agent');
-                questionCount++;
-                updateCounter(questionCount);
-                setInputEnabled(true);
-                startBtn.textContent = '✅ Interview in Progress';
-                setStatus('Interviewing...', 'online');
-                interviewDone = false;
-                startTimer(60);
-                hintBtn.disabled = false;
-                updateRound(currentRound);
-            } else if (data && data.done) {
-                addMessage(data.reply, 'agent');
-                interviewDone = true;
-                setInputEnabled(false);
+        if (data) {
+            if (data.done) {
+                addMsg(data.reply, 'agent');
+                done = true;
+                running = false;
+                setInput(false);
                 startBtn.textContent = '▶ Start New Interview';
-                setStatus('Completed', 'completed');
-                stopTimer();
+                setStatus('Complete');
                 if (data.feedback) {
-                    feedbackData = data.feedback;
-                    displayFeedback(data.feedback, currentRound);
+                    showFeedback(data.feedback);
                 }
+            } else if (data.feedback && data.reply.includes('Round')) {
+                const match = data.reply.match(/Round (\d+)/);
+                if (match) roundDisplay.textContent = match[1];
+                showFeedback(data.feedback);
+                addMsg(data.reply, 'system');
+                questions = 0;
+                updateProgress(0);
+                setInput(true);
+                exportBtn.disabled = false;
             } else {
-                addMessage('⚠️ Failed to start interview. Please try again.', 'system');
-                startBtn.textContent = '▶ Start Interview';
-                setStatus('Error', 'offline');
-                stopTimer();
+                // Check if it's an aptitude or technical question
+                const qType = data.reply.includes('aptitude') || data.reply.includes('solve') ? 'aptitude' : 'technical';
+                addMsg(data.reply, 'agent', qType);
+                questions++;
+                updateProgress(questions);
+                setInput(true);
             }
-
-            startBtn.disabled = false;
-            isProcessing = false;
-        });
-
-        // ============================================================
-        // SEND ANSWER
-        // ============================================================
-        sendBtn.addEventListener('click', async () => {
-            if (isProcessing || interviewDone) return;
-            const msg = userInput.value.trim();
-            if (!msg) return;
-
-            addMessage(msg, 'user');
-            userInput.value = '';
-            setInputEnabled(false);
-            isProcessing = true;
-            showTyping();
-            stopTimer();
-
-            const data = await callAPI({ sessionId, message: msg });
-            hideTyping();
-
-            if (data) {
-                if (data.done) {
-                    addMessage('✅ ' + data.reply, 'agent');
-                    interviewDone = true;
-                    setInputEnabled(false);
-                    startBtn.textContent = '▶ Start New Interview';
-                    setStatus('Completed', 'completed');
-                    stopTimer();
-                    if (data.feedback) {
-                        feedbackData = data.feedback;
-                        displayFeedback(data.feedback, currentRound);
-                    }
-                } else {
-                    // Check if this is feedback for round completion
-                    if (data.feedback && data.reply.includes('Round')) {
-                        const roundMatch = data.reply.match(/Round (\d+)/);
-                        if (roundMatch) {
-                            currentRound = parseInt(roundMatch[1]);
-                            updateRound(currentRound);
-                        }
-                        displayFeedback(data.feedback, currentRound);
-                        addMessage(data.reply, 'system');
-                        questionCount = 0;
-                        updateCounter(0);
-                        setInputEnabled(true);
-                        startTimer(60);
-                    } else {
-                        addMessage(data.reply, 'agent');
-                        if (!data.reply.includes('elaborate') && !data.reply.includes('Can you share') && !data.reply
-                            .includes('Can you elaborate')) {
-                            questionCount++;
-                            updateCounter(questionCount);
-                            if (questionCount < 8) {
-                                startTimer(60);
-                            }
-                        } else {
-                            startTimer(45);
-                        }
-                        setInputEnabled(true);
-                    }
-                }
-            } else {
-                addMessage('⚠️ Failed to send message. Please try again.', 'system');
-                setInputEnabled(true);
-                startTimer(60);
-            }
-
-            isProcessing = false;
-        });
-
-        // ============================================================
-        // HINT BUTTON
-        // ============================================================
-        hintBtn.addEventListener('click', async () => {
-            if (isProcessing || interviewDone) return;
-
-            const lastMessage = chatBox.querySelector('.message.agent:last-child');
-            if (!lastMessage) return;
-
-            const question = lastMessage.textContent.replace('🤖 Interviewer', '').trim();
-
-            addMessage('💡 Generating hint...', 'system');
-            showTyping();
-
-            setTimeout(() => {
-                hideTyping();
-                const hints = [
-                    '💡 Think about the core concepts: what problem does this technology solve?',
-                    '💡 Consider the tools and frameworks typically used for this task.',
-                    '💡 Break down the problem into smaller components.',
-                    '💡 Think about how you would explain this to a junior developer.',
-                    '💡 What are the key considerations for implementing this in production?',
-                    '💡 Try to structure your answer: definition → how it works → why it matters.'
-                ];
-                const hint = hints[Math.floor(Math.random() * hints.length)];
-                addMessage(hint, 'system');
-            }, 1000);
-        });
-
-        // ============================================================
-        // EXPORT BUTTON
-        // ============================================================
-        exportBtn.addEventListener('click', exportReport);
-
-        // ============================================================
-        // KEYBOARD SHORTCUTS
-        // ============================================================
-        userInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') sendBtn.click();
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.ctrlKey && e.shiftKey && e.key === 'R') {
-                e.preventDefault();
-                resetInterview();
-            }
-        });
-
-        // ============================================================
-        // INIT
-        // ============================================================
-        resetBtn.addEventListener('click', resetInterview);
-
-        setInputEnabled(false);
-        setStatus('Online', 'online');
-        updateCounter(0);
-        updateScore(null);
-        updateRound(1);
-        stopTimer();
-
-        // ============================================================
-        // HEALTH CHECK
-        // ============================================================
-        async function checkHealth() {
-            try {
-                const res = await fetch('/');
-                if (res.ok) setStatus('Online', 'online');
-                else setStatus('Server Error', 'offline');
-            } catch {
-                setStatus('Offline', 'offline');
-            }
+        } else {
+            addMsg('⚠️ Error sending answer.', 'system');
+            setInput(true);
         }
-        checkHealth();
-    </script>
+        processing = false;
+    }
+
+    function showFeedback(f) {
+        feedbackBox.style.display = 'block';
+        const score = f.score || f.score_percentage || 0;
+        scoreDisplay.textContent = score + '%';
+        feedbackBox.innerHTML = `
+            <span class="score-big">${score}%</span>
+            <strong>Summary</strong>
+            <div class="val">${f.summary || 'Good effort!'}</div>
+            <strong>Strengths</strong>
+            <div class="val">${(f.strengths || []).map(s => `<span class="tag">${s}</span>`).join('')}</div>
+            <strong>Gaps</strong>
+            <div class="val">${(f.gaps || []).map(g => `<span class="tag">${g}</span>`).join('')}</div>
+            <strong>Next Steps</strong>
+            <div class="val">${(f.next || []).map(n => `<span class="tag">${n}</span>`).join('')}</div>
+        `;
+        feedbackBox.scrollTop = 0;
+        exportBtn.disabled = false;
+    }
+
+    function resetInterview() {
+        chatBox.innerHTML = '';
+        feedbackBox.style.display = 'none';
+        feedbackBox.innerHTML = '';
+        running = false;
+        done = false;
+        processing = false;
+        questions = 0;
+        sessionId = 's-' + Date.now();
+        updateProgress(0);
+        scoreDisplay.textContent = '--';
+        roundDisplay.textContent = '1';
+        exportBtn.disabled = true;
+        setInput(false);
+        startBtn.disabled = false;
+        startBtn.textContent = '▶ Start Interview';
+        setStatus('Online');
+        addMsg('🔄 Reset. Click "Start Interview" to begin.', 'system');
+    }
+
+    function exportReport() {
+        const fb = feedbackBox.innerHTML;
+        const chat = chatBox.innerHTML;
+        const html = `
+            <html><head><title>Interview Report</title>
+            <style>body{font-family:sans-serif;padding:40px;max-width:800px;margin:auto;background:#f8fafc}
+            .section{background:white;padding:20px;margin:20px 0;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.05)}
+            .score{font-size:32px;font-weight:bold;color:#4f46e5}</style></head>
+            <body>
+                <h1>🤖 Interview Report</h1>
+                <p>Generated: ${new Date().toLocaleString()}</p>
+                <div class="section">${fb}</div>
+                <div class="section"><h3>Conversation</h3>${chat}</div>
+            </body></html>
+        `;
+        const blob = new Blob([html], { type: 'text/html' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'interview-report.html';
+        link.click();
+    }
+
+    startBtn.addEventListener('click', startInterview);
+    sendBtn.addEventListener('click', sendAnswer);
+    resetBtn.addEventListener('click', resetInterview);
+    exportBtn.addEventListener('click', exportReport);
+    userInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendAnswer(); });
+
+    setStatus('Online');
+    updateProgress(0);
+    setInput(false);
+</script>
 </body>
 </html>

@@ -10,7 +10,6 @@ from typing import List, Dict, Any, Optional
 import httpx
 from dotenv import load_dotenv
 
-# Setup logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -18,7 +17,7 @@ load_dotenv()
 
 app = FastAPI(title="AI Interview Agent")
 
-# ---------- Serve Web Interface ----------
+# ---------- Serve Static Files ----------
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get("/ui")
@@ -29,14 +28,13 @@ async def serve_ui():
 try:
     with open("curriculum.json", "r", encoding="utf-8") as f:
         CURRICULUM = json.load(f)
-    logger.info("✅ Curriculum loaded successfully")
+    DAYS = {d["day"]: d for d in CURRICULUM.get("days", [])}
+    logger.info("✅ Curriculum loaded")
 except Exception as e:
     logger.error(f"❌ Failed to load curriculum: {e}")
-    CURRICULUM = {"days": []}
+    DAYS = {}
 
-DAYS_LOOKUP = {d["day"]: d for d in CURRICULUM.get("days", [])}
-
-# ---------- Pydantic Models ----------
+# ---------- Models ----------
 class CandidateMember(BaseModel):
     id: str
     name: str
@@ -70,19 +68,16 @@ class InterviewResponse(BaseModel):
 # ---------- Global State ----------
 sessions = {}
 
-# ---------- LLM Client (Groq) ----------
+# ---------- API Client ----------
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-if not GROQ_API_KEY:
-    logger.warning("⚠️ No GROQ_API_KEY found!")
 
-async def call_llm(messages: List[Dict[str, str]], temperature: float = 0.7) -> str:
-    """Call Groq API with messages."""
+async def groq_request(prompt: str, temperature: float = 0.8) -> str:
+    """Make a request to Groq API."""
     if not GROQ_API_KEY:
-        logger.error("❌ No API key found!")
+        logger.warning("⚠️ No API key")
         return None
     
     try:
-        logger.info(f"📤 Calling Groq API...")
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
                 "https://api.groq.com/openai/v1/chat/completions",
@@ -92,395 +87,365 @@ async def call_llm(messages: List[Dict[str, str]], temperature: float = 0.7) -> 
                 },
                 json={
                     "model": "llama3-70b-8192",
-                    "messages": messages,
+                    "messages": [{"role": "user", "content": prompt}],
                     "temperature": temperature,
-                    "max_tokens": 300,
+                    "max_tokens": 400,
                 },
             )
             response.raise_for_status()
-            data = response.json()
-            result = data["choices"][0]["message"]["content"].strip()
-            logger.info(f"✅ API response received")
-            return result
+            return response.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:
-        logger.error(f"❌ LLM error: {e}")
+        logger.error(f"❌ API error: {e}")
         return None
 
 # ---------- AI Question Generator ----------
-async def generate_ai_question(day: int, candidate: Candidate) -> str:
-    """Generate a fresh, unique question using AI."""
-    day_data = DAYS_LOOKUP.get(day)
-    if not day_data:
-        return None
+async def generate_ai_question(day: int, candidate: Candidate, round_num: int, q_type: str = "technical") -> str:
+    """Generate a UNIQUE question using Groq AI."""
     
-    title = day_data.get("title", f"Day {day}")
-    objectives = day_data.get("objectives", [])
-    tools = day_data.get("tools", [])
+    day_data = DAYS.get(day, {})
+    title = day_data.get('title', f'Day {day}')
+    objectives = day_data.get('objectives', [])
+    tools = day_data.get('tools', [])
     
-    # Generate a random seed for uniqueness
-    seed = random.randint(1, 1000)
-    
-    prompt = f"""
-You are an expert AI interviewer. Create a UNIQUE technical interview question.
+    # Question type templates
+    if q_type == "aptitude":
+        prompt = f"""
+You are an AI interviewer creating APTITUDE questions for a technical interview.
 
-IMPORTANT: Generate a question that is DIFFERENT from any standard question.
-
-Day {day}: {title}
-Topics: {objectives}
-Tools: {tools}
+Topic: {title} (Day {day})
+Concepts: {', '.join(objectives[:3])}
 
 Candidate: {candidate.member.jobRole} with {candidate.member.yearsExperience} years experience
 
-Requirements:
-- Ask about a SPECIFIC aspect of this topic
-- Make it scenario-based if possible
-- Test REAL understanding, not memorization
-- Make it open-ended
+Create a UNIQUE aptitude-style question that tests:
+- Problem-solving ability
+- Analytical thinking
+- Logical reasoning
+- Application of concepts
 
-Return ONLY the question text, nothing else.
-Seed: {seed}
+Question types you can use:
+1. "What would happen if..." (hypothetical scenario)
+2. "How would you approach..." (problem-solving)
+3. "What's the best way to..." (decision-making)
+4. "What are the trade-offs between..." (comparison)
+5. "Design a solution for..." (system design)
+
+Make it feel like a real interview question. Be specific and practical.
+
+Return ONLY the question text.
 """
-    
-    try:
-        response = await call_llm([{"role": "user", "content": prompt}], temperature=0.9)
-        if response and len(response) > 10:
-            return response
-        return None
-    except Exception as e:
-        logger.error(f"❌ Question generation error: {e}")
-        return None
+    else:
+        prompt = f"""
+You are a senior technical interviewer creating UNIQUE technical questions.
 
-async def get_fresh_question(day: int, candidate: Candidate, round_num: int) -> str:
-    """Get a fresh question - ALWAYS use AI with round-specific variation."""
-    logger.info(f"🔄 Generating NEW question for Day {day}, Round {round_num}")
+Topic: Day {day}: {title}
+Concepts: {', '.join(objectives[:3])}
+Tools: {', '.join(tools[:3])}
+
+Candidate: {candidate.member.jobRole} with {candidate.member.yearsExperience} years experience
+Education: {candidate.member.education}
+
+Create a UNIQUE technical question that:
+- Tests REAL understanding, not memorization
+- Is scenario-based and practical
+- Requires critical thinking
+- Is specific to this topic
+- Is DIFFERENT from common interview questions
+
+Question Styles (pick one):
+1. "How would you implement..." (build something)
+2. "What happens when..." (debug/problem)
+3. "Design a system that..." (architecture)
+4. "Compare and contrast..." (analysis)
+5. "Walk me through..." (process)
+
+Make it feel like a real job interview. Be specific and challenging.
+
+Return ONLY the question text.
+"""
+
+    response = await groq_request(prompt, temperature=0.9)
+    if response and len(response) > 20:
+        return response
     
-    # Try AI first
-    ai_question = await generate_ai_question(day, candidate)
-    if ai_question:
-        return ai_question
-    
-    # Emergency fallback (should rarely happen)
-    return f"Round {round_num}: Can you explain the key concepts from Day {day} in detail?"
+    # Emergency fallback
+    return f"Can you explain how you would apply the concepts from {title} to solve a real-world problem?"
+
+async def generate_aptitude_question(day: int, candidate: Candidate, round_num: int) -> str:
+    """Generate an aptitude question."""
+    return await generate_ai_question(day, candidate, round_num, "aptitude")
+
+async def generate_technical_question(day: int, candidate: Candidate, round_num: int) -> str:
+    """Generate a technical question."""
+    return await generate_ai_question(day, candidate, round_num, "technical")
+
+async def get_next_question(day: int, candidate: Candidate, round_num: int) -> str:
+    """Get either a technical or aptitude question (alternating)."""
+    # Alternate between technical and aptitude
+    if round_num % 2 == 0:
+        return await generate_aptitude_question(day, candidate, round_num)
+    else:
+        return await generate_technical_question(day, candidate, round_num)
 
 # ---------- Answer Evaluator ----------
-async def evaluate_answer(question: str, answer: str) -> Dict[str, Any]:
-    """Properly evaluate answer using LLM."""
+async def evaluate_response(question: str, answer: str) -> Dict[str, Any]:
+    """Evaluate answer using Groq AI."""
     prompt = f"""
-You are a technical interviewer. Evaluate this answer STRICTLY.
+You are a technical interviewer. Evaluate this answer STRICTLY and FAIRLY.
 
 Question: {question}
 
-Candidate's Answer: {answer}
+Answer: {answer}
 
 Evaluate on:
-1. Technical correctness (Is the information accurate?)
-2. Completeness (Are key points covered?)
+1. Correctness (Is the answer technically accurate?)
+2. Completeness (Did they cover the key points?)
 3. Clarity (Is it well explained?)
 4. Depth (Does it show real understanding?)
 
 Return ONLY JSON:
 {{
     "score": 0-10,
-    "feedback": "Brief specific feedback",
-    "followup": "Follow-up question or 'none'"
+    "feedback": "Specific constructive feedback (2 sentences)",
+    "followup": "A follow-up question or 'none'"
 }}
 
-Score guide:
-- 8-10: Excellent - Correct, complete, clear, demonstrates deep understanding
-- 6-7: Good - Correct but lacks depth or completeness
-- 4-5: Average - Partial understanding, some gaps
-- 0-3: Poor - Incorrect or very weak understanding
+Scoring:
+- 9-10: Excellent - Correct, comprehensive, insightful
+- 7-8: Good - Correct but missing some depth
+- 5-6: Average - Partial understanding, some gaps
+- 3-4: Below Average - Significant gaps
+- 0-2: Poor - Very limited understanding
 
-Return ONLY the JSON.
+Be STRICT but FAIR. Don't inflate scores.
 """
     
-    try:
-        response = await call_llm([{"role": "user", "content": prompt}], temperature=0.2)
-        if response:
-            # Clean response if it contains markdown
-            response = response.replace('```json', '').replace('```', '').strip()
-            result = json.loads(response)
-            return result
-    except Exception as e:
-        logger.error(f"❌ Evaluation error: {e}")
+    response = await groq_request(prompt, temperature=0.2)
+    if response:
+        try:
+            clean = response.replace('```json', '').replace('```', '').strip()
+            return json.loads(clean)
+        except:
+            pass
     
-    # Emergency fallback
-    word_count = len(answer.split())
-    if word_count >= 30:
-        return {"score": 6, "feedback": "Good length but quality needs checking.", "followup": "none"}
-    elif word_count >= 15:
-        return {"score": 4, "feedback": "Could be more detailed.", "followup": "Can you provide more technical depth?"}
+    # Fallback scoring
+    words = len(answer.split())
+    if words >= 40:
+        return {"score": 7, "feedback": "Good length, check quality", "followup": "none"}
+    elif words >= 20:
+        return {"score": 5, "feedback": "Could be more detailed", "followup": "Can you elaborate?"}
     else:
-        return {"score": 2, "feedback": "Answer is too brief.", "followup": "Please elaborate on the technical aspects."}
+        return {"score": 3, "feedback": "Too brief", "followup": "Please provide more detail"}
 
-def calculate_final_score(scores: List[int]) -> Dict[str, Any]:
-    """Calculate final score and generate feedback."""
-    if not scores:
-        return {
-            "score_percentage": 0,
-            "summary": "No answers provided.",
-            "strengths": [],
-            "gaps": ["No data available"],
-            "next": ["Complete the interview"]
-        }
-    
-    avg_score = sum(scores) / len(scores)
-    score_percentage = int((avg_score / 10) * 100)
-    
-    if score_percentage >= 80:
-        return {
-            "score_percentage": score_percentage,
-            "summary": "🎉 Outstanding performance! Excellent technical knowledge demonstrated.",
-            "strengths": ["Deep understanding", "Clear explanations", "Technical accuracy"],
-            "gaps": ["Keep exploring advanced topics"],
-            "next": ["Try more complex problems", "Build a portfolio project"]
-        }
-    elif score_percentage >= 60:
-        return {
-            "score_percentage": score_percentage,
-            "summary": "📊 Good performance! Solid understanding of core concepts.",
-            "strengths": ["Good technical knowledge", "Clear communication"],
-            "gaps": ["Need more depth in some areas", "More examples would help"],
-            "next": ["Review advanced topics", "Practice system design"]
-        }
-    elif score_percentage >= 40:
-        return {
-            "score_percentage": score_percentage,
-            "summary": "📚 Average performance. Some topics need improvement.",
-            "strengths": ["Basic understanding", "Engaged participation"],
-            "gaps": ["Inconsistent depth", "Need more technical details"],
-            "next": ["Review core curriculum", "Build hands-on projects"]
-        }
-    else:
-        return {
-            "score_percentage": score_percentage,
-            "summary": "📚 Areas for significant improvement identified.",
-            "strengths": ["Willingness to learn"],
-            "gaps": ["Limited technical understanding", "Need to review fundamentals"],
-            "next": ["Revisit the curriculum", "Start with basic projects", "Join study groups"]
-        }
-
-def get_next_days(used_days: List[int]) -> List[int]:
-    """Get next set of days for questions."""
+# ---------- Helper Functions ----------
+def get_round_days(used_days: List[int]) -> List[int]:
+    """Get 8 days for a round."""
     all_days = list(range(1, 32))
     available = [d for d in all_days if d not in used_days]
+    random.shuffle(available)
     
     if len(available) >= 8:
         return available[:8]
+    
+    # If not enough days, use a fixed set
+    fallback = [7, 8, 10, 12, 16, 22, 23, 28]
+    return fallback[:8]
+
+def calculate_score(scores: List[int]) -> Dict[str, Any]:
+    """Calculate final score and feedback."""
+    if not scores:
+        return {"score": 0, "summary": "No answers provided", "strengths": [], "gaps": [], "next": []}
+    
+    avg = sum(scores) / len(scores)
+    pct = int((avg / 10) * 100)
+    
+    if pct >= 80:
+        return {
+            "score": pct,
+            "summary": "🎉 Outstanding! Excellent technical knowledge and problem-solving skills.",
+            "strengths": ["Deep understanding", "Clear explanations", "Analytical thinking", "Practical knowledge"],
+            "gaps": ["Advanced edge cases could be explored"],
+            "next": ["Try system design problems", "Build a portfolio project"]
+        }
+    elif pct >= 65:
+        return {
+            "score": pct,
+            "summary": "📊 Solid performance! Good foundation with clear communication.",
+            "strengths": ["Good technical knowledge", "Clear explanations", "Problem-solving ability"],
+            "gaps": ["Need more depth in some areas", "More practical examples would help"],
+            "next": ["Review advanced topics", "Practice coding interviews"]
+        }
+    elif pct >= 45:
+        return {
+            "score": pct,
+            "summary": "📚 Moderate performance. Some topics need more attention.",
+            "strengths": ["Basic understanding", "Engaged with the material"],
+            "gaps": ["Inconsistent depth", "Some technical gaps"],
+            "next": ["Revisit core curriculum", "Build small projects"]
+        }
     else:
-        # If not enough days, use all available and then start over
-        result = available.copy()
-        remaining = 8 - len(result)
-        result.extend([7, 8, 10, 12][:remaining])
-        return result
+        return {
+            "score": pct,
+            "summary": "📚 Significant improvement needed. Focus on fundamentals.",
+            "strengths": ["Willingness to participate"],
+            "gaps": ["Limited understanding", "Fundamental knowledge gaps"],
+            "next": ["Start from basics", "Build small projects", "Join study groups"]
+        }
 
 # ---------- API Endpoint ----------
-@app.post("/api/interview", response_model=InterviewResponse)
-async def interview(request: dict):
-    """Main endpoint for the interview agent."""
+@app.post("/api/interview")
+async def handle_interview(request: dict):
+    """Main interview endpoint."""
     try:
         session_id = request.get("sessionId")
         if not session_id:
-            raise HTTPException(status_code=400, detail="sessionId required")
+            raise HTTPException(400, "sessionId required")
         
-        logger.info(f"📨 Request for session: {session_id}")
-        
-        # --- New Session ---
+        # New session
         if session_id not in sessions:
             if "candidate" not in request:
-                raise HTTPException(status_code=400, detail="candidate required")
+                raise HTTPException(400, "candidate required")
             
             candidate = Candidate(**request["candidate"])
-            logger.info(f"🆕 New session for: {candidate.member.name}")
-            
-            # Get initial days
-            initial_days = [7, 8, 10, 12, 16, 22, 23, 28]
-            
-            questions = []
-            for day in initial_days:
-                questions.append({
-                    "day": day,
-                    "text": None,  # Will be generated when asked
-                    "asked": False,
-                    "answered": False,
-                    "score": 0
-                })
+            days = get_round_days([])
             
             sessions[session_id] = {
                 "candidate": candidate,
-                "questions": questions,
-                "current_index": 0,
-                "history": [],
-                "answered_count": 0,
-                "round_number": 1,
-                "used_days": initial_days.copy(),
+                "days": days,
+                "used_days": days.copy(),
+                "round": 1,
+                "questions": [None] * 8,
                 "scores": [],
-                "waiting_for_followup": False
+                "history": [],
+                "index": 0,
+                "answered": 0,
+                "waiting": False
             }
-            
-            logger.info(f"📋 Created Round 1 with {len(questions)} questions")
+            logger.info(f"🆕 Session {session_id} started")
         
         session = sessions[session_id]
         
-        # --- Continuation (candidate replied) ---
+        # Handle answer
         if "message" in request:
-            user_msg = request["message"]
-            session["history"].append({"role": "user", "content": user_msg})
-            logger.info(f"💬 Received answer")
+            answer = request["message"]
+            session["history"].append({"role": "user", "content": answer})
             
-            # Handle follow-up response
-            if session.get("waiting_for_followup"):
-                session["waiting_for_followup"] = False
-                # Mark current question as answered
-                current_idx = session["current_index"] - 1
-                if current_idx < len(session["questions"]):
-                    session["questions"][current_idx]["answered"] = True
-                session["answered_count"] += 1
-                logger.info(f"✅ Follow-up answered. {session['answered_count']}/8 in this round")
+            # If waiting for follow-up
+            if session["waiting"]:
+                session["waiting"] = False
+                session["answered"] += 1
+                session["index"] += 1
                 
-                # Check if round complete
-                if session["answered_count"] >= 8:
-                    logger.info(f"🏁 Round {session['round_number']} complete!")
-                    result = calculate_final_score(session["scores"])
-                    
-                    # Start new round
-                    session["answered_count"] = 0
-                    session["current_index"] = 0
+                # Check round complete
+                if session["answered"] >= 8:
+                    result = calculate_score(session["scores"])
                     session["scores"] = []
-                    session["round_number"] += 1
+                    session["answered"] = 0
+                    session["index"] = 0
+                    session["round"] += 1
                     
-                    # Generate new questions for next round
-                    new_days = get_next_days(session["used_days"])
+                    new_days = get_round_days(session["used_days"])
                     session["used_days"].extend(new_days)
-                    
-                    new_questions = []
-                    for day in new_days:
-                        new_questions.append({
-                            "day": day,
-                            "text": None,
-                            "asked": False,
-                            "answered": False,
-                            "score": 0
-                        })
-                    session["questions"] = new_questions
+                    session["days"] = new_days
+                    session["questions"] = [None] * 8
                     
                     return InterviewResponse(
-                        reply=f"🎉 Round {session['round_number'] - 1} complete!\n\n📊 Score: {result['score_percentage']}%\n\n{result['summary']}\n\n💪 Strengths: {', '.join(result['strengths'])}\n🔍 Gaps: {', '.join(result['gaps'])}\n📌 Next: {', '.join(result['next'])}\n\n---\n\n🚀 Starting Round {session['round_number']} with NEW questions!",
+                        reply=f"🎉 Round {session['round'] - 1} complete!\n\n📊 Score: {result['score']}%\n\n{result['summary']}\n\n💪 Strengths: {', '.join(result['strengths'])}\n🔍 Gaps: {', '.join(result['gaps'])}\n📌 Next: {', '.join(result['next'])}\n\n---\n\n🚀 Starting Round {session['round']} with NEW questions!",
                         done=False,
                         feedback=result
                     )
                 
-                session["current_index"] += 1
+                # Ask next question
+                q_idx = session["index"]
+                if q_idx < 8:
+                    day = session["days"][q_idx]
+                    question = await get_next_question(day, session["candidate"], session["round"])
+                    session["questions"][q_idx] = question
+                    session["history"].append({"role": "assistant", "content": question})
+                    return InterviewResponse(reply=question, done=False, feedback=None)
             
-            # Handle regular answer
+            # Evaluate answer
             else:
-                current_idx = session["current_index"]
-                if current_idx < len(session["questions"]):
-                    current_q = session["questions"][current_idx]
+                q_idx = session["index"]
+                if q_idx < 8:
+                    question = session["questions"][q_idx]
+                    if not question:
+                        day = session["days"][q_idx]
+                        question = await get_next_question(day, session["candidate"], session["round"])
+                        session["questions"][q_idx] = question
                     
-                    # Generate question if not already done
-                    if current_q["text"] is None:
-                        current_q["text"] = await get_fresh_question(
-                            current_q["day"], 
-                            session["candidate"],
-                            session["round_number"]
-                        )
-                    
-                    # Evaluate answer
-                    evaluation = await evaluate_answer(current_q["text"], user_msg)
-                    score = evaluation.get('score', 0)
+                    eval_result = await evaluate_response(question, answer)
+                    score = eval_result.get("score", 0)
                     session["scores"].append(score)
-                    current_q["score"] = score
-                    
-                    logger.info(f"📊 Score for this answer: {score}/10")
                     
                     if score >= 6:
-                        # Good answer - move to next
-                        current_q["answered"] = True
-                        current_q["asked"] = True
-                        session["answered_count"] += 1
+                        session["answered"] += 1
+                        session["index"] += 1
                         
-                        if session["answered_count"] >= 8:
-                            logger.info(f"🏁 Round {session['round_number']} complete!")
-                            result = calculate_final_score(session["scores"])
-                            
-                            session["answered_count"] = 0
-                            session["current_index"] = 0
+                        # Check round complete
+                        if session["answered"] >= 8:
+                            result = calculate_score(session["scores"])
                             session["scores"] = []
-                            session["round_number"] += 1
+                            session["answered"] = 0
+                            session["index"] = 0
+                            session["round"] += 1
                             
-                            new_days = get_next_days(session["used_days"])
+                            new_days = get_round_days(session["used_days"])
                             session["used_days"].extend(new_days)
-                            
-                            new_questions = []
-                            for day in new_days:
-                                new_questions.append({
-                                    "day": day,
-                                    "text": None,
-                                    "asked": False,
-                                    "answered": False,
-                                    "score": 0
-                                })
-                            session["questions"] = new_questions
+                            session["days"] = new_days
+                            session["questions"] = [None] * 8
                             
                             return InterviewResponse(
-                                reply=f"🎉 Round {session['round_number'] - 1} complete!\n\n📊 Score: {result['score_percentage']}%\n\n{result['summary']}\n\n💪 Strengths: {', '.join(result['strengths'])}\n🔍 Gaps: {', '.join(result['gaps'])}\n📌 Next: {', '.join(result['next'])}\n\n---\n\n🚀 Starting Round {session['round_number']} with NEW questions!",
+                                reply=f"🎉 Round {session['round'] - 1} complete!\n\n📊 Score: {result['score']}%\n\n{result['summary']}\n\n💪 Strengths: {', '.join(result['strengths'])}\n🔍 Gaps: {', '.join(result['gaps'])}\n📌 Next: {', '.join(result['next'])}\n\n---\n\n🚀 Starting Round {session['round']} with NEW questions!",
                                 done=False,
                                 feedback=result
                             )
                         
-                        session["current_index"] += 1
+                        # Ask next question
+                        if session["index"] < 8:
+                            day = session["days"][session["index"]]
+                            question = await get_next_question(day, session["candidate"], session["round"])
+                            session["questions"][session["index"]] = question
+                            session["history"].append({"role": "assistant", "content": question})
+                            return InterviewResponse(reply=question, done=False, feedback=None)
                     else:
-                        # Poor answer - ask follow-up
-                        followup = evaluation.get('followup', "Can you provide more technical depth?")
-                        session["waiting_for_followup"] = True
+                        # Ask follow-up
+                        followup = eval_result.get("followup", "Can you provide more technical depth and specifics?")
+                        session["waiting"] = True
                         session["history"].append({"role": "assistant", "content": followup})
                         return InterviewResponse(reply=followup, done=False, feedback=None)
         
-        # --- Ask next question ---
-        current_idx = session["current_index"]
+        # Ask first question
+        if session["index"] == 0 and session["answered"] == 0:
+            day = session["days"][0]
+            question = await get_next_question(day, session["candidate"], session["round"])
+            session["questions"][0] = question
+            session["history"].append({"role": "assistant", "content": question})
+            return InterviewResponse(reply=question, done=False, feedback=None)
         
-        # Find next unanswered question
-        while current_idx < len(session["questions"]) and (session["questions"][current_idx]["asked"] or session["questions"][current_idx]["answered"]):
-            current_idx += 1
+        # Resume - ask next unanswered question
+        idx = session["index"]
+        if idx < 8:
+            if not session["questions"][idx]:
+                day = session["days"][idx]
+                session["questions"][idx] = await get_next_question(day, session["candidate"], session["round"])
+            
+            question = session["questions"][idx]
+            session["history"].append({"role": "assistant", "content": question})
+            return InterviewResponse(reply=question, done=False, feedback=None)
         
-        session["current_index"] = current_idx
-        
-        # Add more questions if needed
-        if current_idx >= len(session["questions"]):
-            next_day = get_next_days(session["used_days"])[0]
-            session["used_days"].append(next_day)
-            session["questions"].append({
-                "day": next_day,
-                "text": None,
-                "asked": False,
-                "answered": False,
-                "score": 0
-            })
-        
-        q = session["questions"][current_idx]
-        if q["text"] is None:
-            q["text"] = await get_fresh_question(
-                q["day"], 
-                session["candidate"],
-                session["round_number"]
-            )
-        
-        q["asked"] = True
-        session["history"].append({"role": "assistant", "content": q["text"]})
-        logger.info(f"❓ Asking: '{q['text'][:100]}...'")
-        return InterviewResponse(reply=q["text"], done=False, feedback=None)
+        return InterviewResponse(reply="Interview complete!", done=True, feedback=None)
         
     except Exception as e:
-        logger.error(f"❌ Error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"❌ Error: {e}")
+        raise HTTPException(500, str(e))
 
 # ---------- Health Check ----------
 @app.get("/")
-async def health_check():
-    return {"status": "healthy", "message": "AI Interview Agent is running!"}
+async def health():
+    return {"status": "healthy", "message": "AI Interview Agent running"}
 
-# ---------- Run Server ----------
+# ---------- Run ----------
 if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("PORT", 8000))

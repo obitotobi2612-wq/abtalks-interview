@@ -1,511 +1,1257 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AI Interview Agent</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        /* ============================================================
+           CSS VARIABLES
+           ============================================================ */
+        :root {
+            --primary: #1e293b;
+            --primary-light: #334155;
+            --primary-dark: #0f172a;
+            --accent: #2563eb;
+            --accent-light: #3b82f6;
+            --accent-dark: #1d4ed8;
+            --success: #16a34a;
+            --success-light: #22c55e;
+            --warning: #f59e0b;
+            --danger: #dc2626;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-chat: #f8fafc;
+            --bg-input: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.06);
+            --shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.1);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #0a0a0f;
-            color: #fff;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-body);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 20px;
+            padding: 24px;
         }
+
+        /* ============================================================
+           CONTAINER
+           ============================================================ */
         .container {
-            background: #14141e;
-            border-radius: 24px;
-            border: 1px solid #2a2a3a;
-            width: 750px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            width: 820px;
             max-width: 100%;
-            padding: 30px;
-            max-height: 95vh;
+            padding: 32px;
+            max-height: 98vh;
             display: flex;
             flex-direction: column;
+            transition: var(--transition);
+            border: 1px solid var(--border-color);
         }
-        .header { text-align: center; margin-bottom: 18px; }
-        .header h1 { font-size: 28px; background: linear-gradient(135deg, #818cf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .header p { color: #6b7280; font-size: 14px; margin-top: 4px; }
+
+        .container:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* ============================================================
+           HEADER
+           ============================================================ */
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .header .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .header .icon {
+            font-size: 36px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary-dark);
+            letter-spacing: -0.5px;
+        }
+
+        .header h1 span {
+            color: var(--accent);
+        }
+
+        .header .sub {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 400;
+            margin-top: 4px;
+        }
+
+        .header .sub .badge {
+            display: inline-block;
+            background: var(--accent);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 12px;
+            border-radius: 20px;
+            margin-left: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* ============================================================
+           TOP BAR
+           ============================================================ */
         .top-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 12px;
+            padding: 8px 0 12px 0;
+            border-bottom: 1px solid var(--border-color);
         }
-        .status {
-            font-size: 12px;
-            color: #34d399;
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 6px 16px;
+            border-radius: 30px;
+            background: #dcfce7;
+            color: #166534;
+            transition: var(--transition);
+        }
+
+        .status-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            display: inline-block;
+            animation: pulseDot 1.8s ease-in-out infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.5; }
+        }
+
+        .status-badge.thinking {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .status-badge.thinking .dot { background: #f59e0b; }
+
+        .status-badge.completed {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .status-badge.completed .dot { background: #3b82f6; }
+
+        .top-stats {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .stat-item {
             display: flex;
             align-items: center;
             gap: 6px;
-        }
-        .status .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #34d399;
-            display: inline-block;
-            animation: pulse 1.5s infinite;
-        }
-        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
-        .info {
-            display: flex;
-            gap: 16px;
             font-size: 13px;
-            color: #6b7280;
+            color: var(--text-secondary);
+            font-weight: 500;
         }
-        .info span { color: #e5e7eb; font-weight: 600; }
-        .q-type { font-size: 11px; color: #818cf8; background: rgba(99,102,241,0.1); padding: 2px 10px; border-radius: 20px; border: 1px solid rgba(99,102,241,0.2); }
-        .progress {
+
+        .stat-item strong {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .stat-item .stat-icon {
+            font-size: 16px;
+        }
+
+        /* ============================================================
+           PROGRESS
+           ============================================================ */
+        .progress-wrapper {
+            padding: 14px 0 10px 0;
+        }
+
+        .progress-container {
             width: 100%;
-            height: 4px;
-            background: #2a2a3a;
+            height: 6px;
+            background: var(--border-color);
             border-radius: 10px;
-            margin: 6px 0 14px;
             overflow: hidden;
+            position: relative;
         }
+
         .progress-bar {
             height: 100%;
-            background: linear-gradient(90deg, #818cf8, #34d399);
+            background: linear-gradient(90deg, var(--accent), var(--accent-light));
+            border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
             width: 0%;
-            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -2px;
+            width: 30px;
+            height: 10px;
+            background: radial-gradient(ellipse, rgba(255, 255, 255, 0.4), transparent);
+            filter: blur(2px);
             border-radius: 10px;
         }
-        .chat {
-            background: #0f0f18;
-            border-radius: 16px;
+
+        /* ============================================================
+           CHAT BOX
+           ============================================================ */
+        .chat-wrapper {
+            background: var(--bg-chat);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            padding: 4px;
+            margin: 8px 0 14px 0;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .chat-box {
+            background: #ffffff;
+            border-radius: 8px;
             padding: 20px;
             height: 340px;
             overflow-y: auto;
-            border: 1px solid #2a2a3a;
-            margin-bottom: 14px;
+            scroll-behavior: smooth;
         }
-        .chat::-webkit-scrollbar { width: 4px; }
-        .chat::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 10px; }
-        .msg {
-            padding: 12px 16px;
+
+        .chat-box::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .chat-box::-webkit-scrollbar-track {
+            background: var(--bg-chat);
+            border-radius: 10px;
+        }
+
+        .chat-box::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 10px;
+        }
+
+        .chat-box::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* ============================================================
+           MESSAGES
+           ============================================================ */
+        .message {
+            padding: 14px 20px;
             border-radius: 12px;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             max-width: 88%;
-            line-height: 1.6;
+            word-wrap: break-word;
+            line-height: 1.7;
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
             font-size: 14px;
-            animation: slide 0.3s ease;
+            position: relative;
         }
-        @keyframes slide { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-        .msg.user {
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            color: white;
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .message.user {
+            background: var(--accent);
+            color: #fff;
             margin-left: auto;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.15);
         }
-        .msg.agent {
-            background: #1f1f2e;
-            color: #e5e7eb;
+
+        .message.agent {
+            background: var(--bg-chat);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
         }
-        .msg.aptitude {
-            background: #1a1a2e;
-            color: #fcd34d;
-            border-left: 3px solid #f59e0b;
-        }
-        .msg.system {
-            background: #1a1a2e;
-            color: #fcd34d;
+
+        .message.system {
+            background: #fef3c7;
+            color: #92400e;
             text-align: center;
             max-width: 100%;
             font-size: 13px;
-            border: 1px solid #2a2a3a;
+            border-radius: 8px;
         }
-        .msg .tag { font-size: 10px; opacity: 0.6; display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .typing {
+
+        .message.mcq-result {
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 8px;
+            max-width: 100%;
+            font-size: 13px;
+            text-align: center;
+            border: 1px solid #bbf7d0;
+        }
+
+        .message .sender {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            opacity: 0.5;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .message.user .sender {
+            opacity: 0.7;
+        }
+
+        .message .badge-type {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 12px;
+            border-radius: 20px;
+            margin-right: 8px;
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .message .badge-type.aptitude {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        /* MCQ Options */
+        .mcq-options {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .mcq-option {
+            padding: 10px 16px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            transition: var(--transition);
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .mcq-option:hover {
+            background: var(--bg-chat);
+            border-color: var(--accent);
+        }
+
+        .mcq-option.correct {
+            background: #dcfce7;
+            border-color: #22c55e;
+            color: #166534;
+        }
+
+        .mcq-option.wrong {
+            background: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+
+        /* ============================================================
+           TYPING INDICATOR
+           ============================================================ */
+        .typing-indicator {
             display: none;
             padding: 10px 16px;
-            background: #1f1f2e;
+            background: var(--bg-chat);
             border-radius: 12px;
             max-width: 60px;
             margin-bottom: 10px;
+            border: 1px solid var(--border-color);
         }
-        .typing span {
+
+        .typing-indicator span {
             display: inline-block;
             width: 8px;
             height: 8px;
-            background: #6b7280;
+            background: var(--text-muted);
             border-radius: 50%;
             margin: 0 2px;
-            animation: bounce 1.4s infinite;
+            animation: typingBounce 1.4s infinite both;
         }
-        .typing span:nth-child(2) { animation-delay: 0.2s; }
-        .typing span:nth-child(3) { animation-delay: 0.4s; }
-        @keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* ============================================================
+           INPUT AREA
+           ============================================================ */
         .input-area {
             display: flex;
             gap: 12px;
+            margin-top: 4px;
         }
+
         .input-area input {
             flex: 1;
             padding: 14px 20px;
-            background: #0f0f18;
-            border: 1px solid #2a2a3a;
+            background: var(--bg-input);
+            border: 2px solid var(--border-color);
             border-radius: 30px;
             font-size: 14px;
-            color: #e5e7eb;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
             outline: none;
-            transition: 0.3s;
+            transition: var(--transition);
         }
-        .input-area input:focus { border-color: #818cf8; }
-        .input-area input:disabled { opacity: 0.4; cursor: not-allowed; }
-        .input-area input::placeholder { color: #4a4a5a; }
+
+        .input-area input::placeholder {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .input-area input:focus {
+            border-color: var(--accent);
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.06);
+        }
+
+        .input-area input:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* ============================================================
+           BUTTONS
+           ============================================================ */
         .btn {
-            padding: 14px 24px;
+            padding: 14px 28px;
             border: none;
             border-radius: 30px;
             font-weight: 600;
-            font-size: 14px;
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
             cursor: pointer;
-            transition: 0.3s;
-            color: white;
+            transition: var(--transition);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            letter-spacing: 0.3px;
         }
-        .btn-primary { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
-        .btn-primary:hover:not(:disabled) { transform: scale(1.02); }
-        .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn-success { background: linear-gradient(135deg, #059669, #10b981); }
-        .btn-success:hover:not(:disabled) { transform: scale(1.02); }
-        .btn-success:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn-danger { background: #dc2626; }
-        .btn-danger:hover { transform: scale(1.02); }
-        .btn-export { background: #d97706; }
-        .btn-export:hover:not(:disabled) { transform: scale(1.02); }
-        .btn-export:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-primary {
+            background: var(--accent);
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success {
+            background: var(--success);
+            box-shadow: 0 4px 16px rgba(22, 163, 74, 0.2);
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: var(--success);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(22, 163, 74, 0.3);
+        }
+
+        .btn-success:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            box-shadow: 0 4px 16px rgba(220, 38, 38, 0.15);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #b91c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(220, 38, 38, 0.25);
+        }
+
+        .btn-export {
+            background: var(--primary);
+            box-shadow: 0 4px 16px rgba(30, 41, 59, 0.15);
+        }
+
+        .btn-export:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(30, 41, 59, 0.25);
+        }
+
+        .btn-export:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-hint {
+            background: var(--warning);
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.15);
+        }
+
+        .btn-hint:hover:not(:disabled) {
+            background: #d97706;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.25);
+        }
+
+        .btn-hint:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
         .btn-group {
             display: flex;
             gap: 10px;
-            margin: 10px 0;
+            margin: 8px 0 12px 0;
             flex-wrap: wrap;
         }
-        .btn-group .btn { flex: 1; text-align: center; padding: 10px 14px; font-size: 13px; }
-        .feedback {
-            margin-top: 14px;
-            background: #0f0f18;
-            border: 1px solid #2a2a3a;
-            padding: 18px;
-            border-radius: 14px;
-            display: none;
-            max-height: 200px;
-            overflow-y: auto;
-            font-size: 14px;
+
+        .btn-group .btn {
+            flex: 1;
+            text-align: center;
+            padding: 11px 16px;
+            min-width: 70px;
+            font-size: 12px;
         }
-        .feedback strong { color: #818cf8; display: block; margin-top: 12px; font-size: 12px; text-transform: uppercase; }
-        .feedback strong:first-child { margin-top: 0; }
-        .feedback .val { margin-top: 4px; padding-left: 10px; }
-        .feedback .tag {
+
+        /* ============================================================
+           FEEDBACK BOX
+           ============================================================ */
+        .feedback-box {
+            margin-top: 14px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 20px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            display: none;
+            max-height: 260px;
+            overflow-y: auto;
+            color: var(--text-primary);
+            transition: var(--transition);
+        }
+
+        .feedback-box::-webkit-scrollbar {
+            width: 3px;
+        }
+        .feedback-box::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 10px;
+        }
+
+        .feedback-box .score-display {
+            text-align: center;
+            padding: 8px 0 14px 0;
+            border-bottom: 1px solid #bbf7d0;
+            margin-bottom: 12px;
+        }
+
+        .feedback-box .score-number {
+            font-size: 44px;
+            font-weight: 800;
+            color: var(--success);
+        }
+
+        .feedback-box .score-label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .feedback-box strong {
+            color: var(--primary-dark);
+            display: block;
+            margin-top: 14px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            font-weight: 700;
+        }
+
+        .feedback-box strong:first-child {
+            margin-top: 0;
+        }
+
+        .feedback-box .value {
+            margin-top: 4px;
+            padding-left: 12px;
+            font-weight: 400;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .feedback-box .tag {
             display: inline-block;
-            background: #1f1f2e;
-            padding: 4px 12px;
+            background: #dbeafe;
+            padding: 4px 14px;
             border-radius: 20px;
             margin: 3px 4px 3px 0;
-            font-size: 13px;
-            color: #a78bfa;
-            border: 1px solid #2a2a3a;
+            font-size: 12px;
+            color: #1e40af;
         }
-        .score-big { font-size: 32px; font-weight: 700; color: #34d399; text-align: center; display: block; margin: 6px 0; }
-        .footer { text-align: center; margin-top: 14px; font-size: 11px; color: #4a4a5a; }
-        .q-badge {
-            display: inline-block;
-            font-size: 10px;
-            padding: 2px 10px;
-            border-radius: 20px;
-            margin-left: 8px;
-            font-weight: 600;
+
+        /* ============================================================
+           FOOTER
+           ============================================================ */
+        .footer {
+            text-align: center;
+            margin-top: 14px;
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
         }
-        .q-badge.technical { background: rgba(99,102,241,0.2); color: #818cf8; border: 1px solid rgba(99,102,241,0.2); }
-        .q-badge.aptitude { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
-        @media (max-width: 640px) {
-            .container { padding: 16px; }
-            .chat { height: 240px; padding: 14px; }
-            .btn { padding: 10px 14px; font-size: 12px; }
-            .btn-group .btn { padding: 8px 10px; font-size: 11px; }
-            .header h1 { font-size: 22px; }
-            .info { font-size: 11px; gap: 10px; }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .footer a:hover {
+            color: var(--accent-dark);
+            text-decoration: underline;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 700px) {
+            .container {
+                padding: 20px;
+                max-height: 100vh;
+                border-radius: 12px;
+            }
+
+            .chat-box {
+                height: 260px;
+                padding: 14px;
+            }
+
+            .btn {
+                padding: 10px 16px;
+                font-size: 11px;
+            }
+
+            .btn-group .btn {
+                padding: 9px 12px;
+                font-size: 11px;
+                min-width: 50px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .message {
+                font-size: 13px;
+                padding: 10px 14px;
+                max-width: 92%;
+            }
+
+            .top-bar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+            }
+
+            .top-stats {
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .stat-item {
+                font-size: 11px;
+            }
+
+            .feedback-box .score-number {
+                font-size: 32px;
+            }
+
+            .input-area input {
+                padding: 12px 16px;
+                font-size: 13px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .container {
+                padding: 14px;
+                border-radius: 10px;
+            }
+
+            .chat-box {
+                height: 200px;
+                padding: 10px;
+            }
+
+            .btn-group {
+                gap: 6px;
+            }
+
+            .btn-group .btn {
+                padding: 7px 8px;
+                font-size: 10px;
+                min-width: 40px;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .header .icon {
+                font-size: 28px;
+            }
+
+            .message {
+                font-size: 12px;
+                padding: 8px 12px;
+            }
+
+            .stat-item {
+                font-size: 10px;
+            }
+
+            .stat-item strong {
+                font-size: 11px;
+            }
         }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <div class="header">
-        <h1>🧠 AI Interview Agent</h1>
-        <p>Technical & Aptitude Interview · Powered by Groq AI</p>
-    </div>
+    <div class="container">
 
-    <div class="top-bar">
-        <div class="status"><span class="dot"></span> <span id="statusText">Online</span></div>
-        <div class="info">
-            <span>📝 <span id="qCount">0/8</span></span>
-            <span>⭐ <span id="scoreDisplay">--</span></span>
-            <span>🔄 Round <span id="roundDisplay">1</span></span>
+        <!-- ============================================================
+        HEADER
+        ============================================================ -->
+        <div class="header">
+            <div class="logo">
+                <span class="icon">🧠</span>
+                <h1>AI <span>Interview</span> Agent</h1>
+            </div>
+            <div class="sub">
+                ABTalks AI Cohort · Technical &amp; Aptitude Interview
+                <span class="badge">Powered by Groq</span>
+            </div>
         </div>
+
+        <!-- ============================================================
+        TOP BAR
+        ============================================================ -->
+        <div class="top-bar">
+            <div class="status-badge online" id="statusBadge">
+                <span class="dot"></span> <span id="statusText">Online</span>
+            </div>
+            <div class="top-stats">
+                <div class="stat-item">
+                    <span class="stat-icon">📝</span>
+                    <strong id="qCount">0/10</strong>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">⭐</span>
+                    <strong id="scoreDisplay">--</strong>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">🔄</span>
+                    Round <strong id="roundDisplay">1</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        PROGRESS
+        ============================================================ -->
+        <div class="progress-wrapper">
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        CHAT
+        ============================================================ -->
+        <div class="chat-wrapper">
+            <div class="chat-box" id="chatBox">
+                <div class="message system">
+                    👋 Welcome! Click <strong>"Start Interview"</strong> below to begin your technical interview.
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        TYPING
+        ============================================================ -->
+        <div class="typing-indicator" id="typingIndicator">
+            <span></span><span></span><span></span>
+        </div>
+
+        <!-- ============================================================
+        BUTTONS
+        ============================================================ -->
+        <div class="btn-group">
+            <button class="btn btn-success" id="startBtn">▶ Start Interview</button>
+            <button class="btn btn-hint" id="hintBtn" disabled>💡 Hint</button>
+            <button class="btn btn-danger" id="resetBtn">⟳ Reset</button>
+            <button class="btn btn-export" id="exportBtn" disabled>📥 Export</button>
+        </div>
+
+        <!-- ============================================================
+        INPUT
+        ============================================================ -->
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Type your answer... (e.g., A, B, C, D for MCQ)" disabled />
+            <button class="btn btn-primary" id="sendBtn" disabled>Send</button>
+        </div>
+
+        <!-- ============================================================
+        FEEDBACK
+        ============================================================ -->
+        <div class="feedback-box" id="feedbackBox"></div>
+
+        <!-- ============================================================
+        FOOTER
+        ============================================================ -->
+        <div class="footer">
+            <span>⚡ Groq Llama 3 70B</span>
+            <span>•</span>
+            <span>Built for <a href="#" target="_blank">ABTalks Hackathon</a></span>
+        </div>
+
     </div>
 
-    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <!-- ============================================================
+    JAVASCRIPT
+    ============================================================ -->
+    <script>
+        // ============================================================
+        // DOM REFS
+        // ============================================================
+        const chatBox = document.getElementById('chatBox');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const hintBtn = document.getElementById('hintBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const feedbackBox = document.getElementById('feedbackBox');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+        const qCount = document.getElementById('qCount');
+        const progressBar = document.getElementById('progressBar');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const roundDisplay = document.getElementById('roundDisplay');
 
-    <div class="chat" id="chatBox">
-        <div class="msg system">👋 Click <strong>"Start Interview"</strong> below to begin.</div>
-    </div>
+        // ============================================================
+        // STATE
+        // ============================================================
+        let sessionId = 's-' + Date.now();
+        let running = false;
+        let done = false;
+        let processing = false;
+        let questions = 0;
+        let currentRound = 1;
+        let totalScore = 0;
 
-    <div class="typing" id="typing"><span></span><span></span><span></span></div>
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function addMessage(text, type, qType = null) {
+            const div = document.createElement('div');
+            div.className = 'message ' + type;
+            let content = text;
 
-    <div class="btn-group">
-        <button class="btn btn-success" id="startBtn">▶ Start Interview</button>
-        <button class="btn btn-danger" id="resetBtn">⟳ Reset</button>
-        <button class="btn btn-export" id="exportBtn" disabled>📥 Export</button>
-    </div>
+            if (qType) {
+                const badge = qType === 'technical' ? '🛠️ Technical' : '🧠 Aptitude';
+                content = `<span class="badge-type ${qType}">${badge}</span>${text}`;
+            }
 
-    <div class="input-area">
-        <input type="text" id="userInput" placeholder="Type your answer..." disabled>
-        <button class="btn btn-primary" id="sendBtn" disabled>Send</button>
-    </div>
-
-    <div class="feedback" id="feedbackBox"></div>
-    <div class="footer">Groq Llama 3 70B · ABTalks Hackathon</div>
-</div>
-
-<script>
-    const chatBox = document.getElementById('chatBox');
-    const userInput = document.getElementById('userInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const startBtn = document.getElementById('startBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const exportBtn = document.getElementById('exportBtn');
-    const feedbackBox = document.getElementById('feedbackBox');
-    const typing = document.getElementById('typing');
-    const statusText = document.getElementById('statusText');
-    const qCount = document.getElementById('qCount');
-    const progressBar = document.getElementById('progressBar');
-    const scoreDisplay = document.getElementById('scoreDisplay');
-    const roundDisplay = document.getElementById('roundDisplay');
-
-    let sessionId = 's-' + Date.now();
-    let running = false;
-    let done = false;
-    let processing = false;
-    let questions = 0;
-
-    function addMsg(text, type, qType = null) {
-        const div = document.createElement('div');
-        div.className = 'msg ' + type;
-        let content = text;
-        if (qType) {
-            const badge = qType === 'technical' ? '🛠️ Technical' : '🧠 Aptitude';
-            content = `<span class="tag">${badge}</span>${text}`;
+            div.innerHTML = content;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
         }
-        div.innerHTML = content;
-        chatBox.appendChild(div);
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
 
-    function showTyping() { typing.style.display = 'block'; chatBox.scrollTop = chatBox.scrollHeight; }
-    function hideTyping() { typing.style.display = 'none'; }
-    function setStatus(text) { statusText.textContent = text; }
-    function updateProgress(q) { const pct = Math.min((q / 8) * 100, 100); progressBar.style.width = pct + '%'; qCount.textContent = q + '/8'; }
-    function setInput(enabled) { userInput.disabled = !enabled; sendBtn.disabled = !enabled; if (enabled) userInput.focus(); }
-
-    async function callAPI(data) {
-        try {
-            const res = await fetch('/api/interview', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-            if (!res.ok) throw new Error('API error');
-            return await res.json();
-        } catch (e) {
-            addMsg('⚠️ Error: ' + e.message, 'system');
-            return null;
+        function showTyping() {
+            typingIndicator.style.display = 'block';
+            chatBox.scrollTop = chatBox.scrollHeight;
         }
-    }
 
-    async function startInterview() {
-        if (processing) return;
-        chatBox.innerHTML = '';
-        feedbackBox.style.display = 'none';
-        feedbackBox.innerHTML = '';
-        questions = 0;
-        done = false;
-        sessionId = 's-' + Date.now();
-        updateProgress(0);
-        scoreDisplay.textContent = '--';
-        roundDisplay.textContent = '1';
-        exportBtn.disabled = true;
-        startBtn.disabled = true;
-        setInput(false);
-        processing = true;
-
-        const candidate = {
-            member: {
-                id: 'CAND-001',
-                name: 'Sarah Johnson',
-                jobRole: 'Senior Data Engineer',
-                yearsExperience: 9,
-                education: 'MS Computer Science',
-                status: 'COMPLETED'
-            },
-            missions: [
-                { day: 7, title: 'Embeddings Explained', passed: true, attempts: 1 },
-                { day: 8, title: 'Vector Databases Overview', passed: true, attempts: 1 },
-                { day: 10, title: 'Retrieval & Matching Engine', passed: true, attempts: 2 },
-                { day: 12, title: 'Prompt Engineering Fundamentals', passed: true, attempts: 4 },
-                { day: 16, title: 'Chatbot Backend & API Integration', passed: true, attempts: 1 },
-                { day: 22, title: 'Multi-Agent Orchestration', passed: true, attempts: 2 },
-                { day: 28, title: 'Docker & Kubernetes Deployment', passed: true, attempts: 3 },
-                { day: 31, title: 'Capstone Project & Final Demo', passed: true, attempts: 1 }
-            ],
-            signals: { commitDays: 28, missionsCompleted: 30, missionsFirstTry: 20 }
-        };
-
-        showTyping();
-        const data = await callAPI({ sessionId, candidate });
-        hideTyping();
-
-        if (data && !data.done) {
-            addMsg(data.reply, 'agent', 'technical');
-            questions = 1;
-            updateProgress(1);
-            setInput(true);
-            running = true;
-            startBtn.textContent = '✅ In Progress';
-            setStatus('Interviewing...');
-        } else {
-            addMsg('⚠️ Failed to start. Please try again.', 'system');
-            startBtn.disabled = false;
-            startBtn.textContent = '▶ Start Interview';
-            setStatus('Error');
+        function hideTyping() {
+            typingIndicator.style.display = 'none';
         }
-        processing = false;
-    }
 
-    async function sendAnswer() {
-        if (processing || done || !running) return;
-        const msg = userInput.value.trim();
-        if (!msg) return;
+        function setStatus(text, type = 'online') {
+            statusText.textContent = text;
+            statusBadge.className = 'status-badge ' + type;
+        }
 
-        addMsg(msg, 'user');
-        userInput.value = '';
-        setInput(false);
-        processing = true;
-        showTyping();
+        function updateProgress(q, total = 10) {
+            const pct = Math.min((q / total) * 100, 100);
+            progressBar.style.width = pct + '%';
+            qCount.textContent = q + '/' + total;
+        }
 
-        const data = await callAPI({ sessionId, message: msg });
-        hideTyping();
+        function updateScore(score) {
+            if (score !== null && score !== undefined) {
+                scoreDisplay.textContent = score + '%';
+            } else {
+                scoreDisplay.textContent = '--';
+            }
+        }
 
-        if (data) {
-            if (data.done) {
-                addMsg(data.reply, 'agent');
+        function updateRound(round) {
+            roundDisplay.textContent = round;
+        }
+
+        function setInputEnabled(enabled) {
+            userInput.disabled = !enabled;
+            sendBtn.disabled = !enabled;
+            if (enabled) userInput.focus();
+        }
+
+        // ============================================================
+        // API CALLS
+        // ============================================================
+        async function callAPI(data) {
+            try {
+                const res = await fetch('/api/interview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!res.ok) throw new Error('API error');
+                return await res.json();
+            } catch (e) {
+                addMessage('⚠️ Error: ' + e.message, 'system');
+                return null;
+            }
+        }
+
+        // ============================================================
+        // START INTERVIEW
+        // ============================================================
+        async function startInterview() {
+            if (processing) return;
+
+            // Reset UI
+            chatBox.innerHTML = '';
+            feedbackBox.style.display = 'none';
+            feedbackBox.innerHTML = '';
+            questions = 0;
+            done = false;
+            totalScore = 0;
+            currentRound = 1;
+            sessionId = 's-' + Date.now();
+            updateProgress(0);
+            updateScore(null);
+            updateRound(1);
+            exportBtn.disabled = true;
+            startBtn.disabled = true;
+            setInputEnabled(false);
+            processing = true;
+            setStatus('Starting...', 'thinking');
+
+            const candidate = {
+                member: {
+                    id: 'CAND-001',
+                    name: 'Sarah Johnson',
+                    jobRole: 'Senior Data Engineer',
+                    yearsExperience: 9,
+                    education: 'MS Computer Science',
+                    status: 'COMPLETED'
+                },
+                missions: [
+                    { day: 7, title: 'Embeddings Explained', passed: true, attempts: 1 },
+                    { day: 8, title: 'Vector Databases Overview', passed: true, attempts: 1 },
+                    { day: 10, title: 'Retrieval & Matching Engine', passed: true, attempts: 2 },
+                    { day: 12, title: 'Prompt Engineering Fundamentals', passed: true, attempts: 4 },
+                    { day: 16, title: 'Chatbot Backend & API Integration', passed: true, attempts: 1 },
+                    { day: 22, title: 'Multi-Agent Orchestration', passed: true, attempts: 2 },
+                    { day: 28, title: 'Docker & Kubernetes Deployment', passed: true, attempts: 3 },
+                    { day: 31, title: 'Capstone Project & Final Demo', passed: true, attempts: 1 }
+                ],
+                signals: { commitDays: 28, missionsCompleted: 30, missionsFirstTry: 20 }
+            };
+
+            showTyping();
+            const data = await callAPI({ sessionId, candidate });
+            hideTyping();
+
+            if (data && !data.done) {
+                // Determine question type from content
+                const qType = data.reply.includes('A)') || data.reply.includes('B)') ? 'technical' : 'aptitude';
+                addMessage(data.reply, 'agent', qType);
+                questions = 1;
+                updateProgress(1);
+                setInputEnabled(true);
+                running = true;
+                startBtn.textContent = '✅ In Progress';
+                setStatus('Interviewing...', 'online');
+            } else if (data && data.done) {
+                addMessage(data.reply, 'agent');
                 done = true;
                 running = false;
-                setInput(false);
+                setInputEnabled(false);
                 startBtn.textContent = '▶ Start New Interview';
-                setStatus('Complete');
+                setStatus('Completed', 'completed');
                 if (data.feedback) {
                     showFeedback(data.feedback);
                 }
-            } else if (data.feedback && data.reply.includes('Round')) {
-                const match = data.reply.match(/Round (\d+)/);
-                if (match) roundDisplay.textContent = match[1];
-                showFeedback(data.feedback);
-                addMsg(data.reply, 'system');
-                questions = 0;
-                updateProgress(0);
-                setInput(true);
-                exportBtn.disabled = false;
             } else {
-                // Check if it's an aptitude or technical question
-                const qType = data.reply.includes('aptitude') || data.reply.includes('solve') ? 'aptitude' : 'technical';
-                addMsg(data.reply, 'agent', qType);
-                questions++;
-                updateProgress(questions);
-                setInput(true);
+                addMessage('⚠️ Failed to start. Please try again.', 'system');
+                startBtn.disabled = false;
+                startBtn.textContent = '▶ Start Interview';
+                setStatus('Error', '');
             }
-        } else {
-            addMsg('⚠️ Error sending answer.', 'system');
-            setInput(true);
+            processing = false;
         }
-        processing = false;
-    }
 
-    function showFeedback(f) {
-        feedbackBox.style.display = 'block';
-        const score = f.score || f.score_percentage || 0;
-        scoreDisplay.textContent = score + '%';
-        feedbackBox.innerHTML = `
-            <span class="score-big">${score}%</span>
-            <strong>Summary</strong>
-            <div class="val">${f.summary || 'Good effort!'}</div>
-            <strong>Strengths</strong>
-            <div class="val">${(f.strengths || []).map(s => `<span class="tag">${s}</span>`).join('')}</div>
-            <strong>Gaps</strong>
-            <div class="val">${(f.gaps || []).map(g => `<span class="tag">${g}</span>`).join('')}</div>
-            <strong>Next Steps</strong>
-            <div class="val">${(f.next || []).map(n => `<span class="tag">${n}</span>`).join('')}</div>
-        `;
-        feedbackBox.scrollTop = 0;
-        exportBtn.disabled = false;
-    }
+        // ============================================================
+        // SEND ANSWER
+        // ============================================================
+        async function sendAnswer() {
+            if (processing || done || !running) return;
+            const msg = userInput.value.trim();
+            if (!msg) return;
 
-    function resetInterview() {
-        chatBox.innerHTML = '';
-        feedbackBox.style.display = 'none';
-        feedbackBox.innerHTML = '';
-        running = false;
-        done = false;
-        processing = false;
-        questions = 0;
-        sessionId = 's-' + Date.now();
+            addMessage(msg, 'user');
+            userInput.value = '';
+            setInputEnabled(false);
+            processing = true;
+            showTyping();
+
+            const data = await callAPI({ sessionId, message: msg });
+            hideTyping();
+
+            if (data) {
+                if (data.done) {
+                    addMessage(data.reply, 'agent');
+                    done = true;
+                    running = false;
+                    setInputEnabled(false);
+                    startBtn.textContent = '▶ Start New Interview';
+                    setStatus('Completed', 'completed');
+                    if (data.feedback) {
+                        showFeedback(data.feedback);
+                    }
+                } else if (data.feedback && data.reply.includes('Round')) {
+                    // Round complete
+                    const match = data.reply.match(/Round (\d+)/);
+                    if (match) {
+                        currentRound = parseInt(match[1]);
+                        updateRound(currentRound);
+                    }
+                    showFeedback(data.feedback);
+                    addMessage(data.reply, 'system');
+                    questions = 0;
+                    updateProgress(0);
+                    setInputEnabled(true);
+                    exportBtn.disabled = false;
+                } else {
+                    // Determine question type
+                    const qType = data.reply.includes('A)') || data.reply.includes('B)') ? 'technical' : 'aptitude';
+                    addMessage(data.reply, 'agent', qType);
+                    questions++;
+                    updateProgress(questions);
+                    setInputEnabled(true);
+                }
+            } else {
+                addMessage('⚠️ Error sending answer.', 'system');
+                setInputEnabled(true);
+            }
+            processing = false;
+        }
+
+        // ============================================================
+        // SHOW FEEDBACK
+        // ============================================================
+        function showFeedback(f) {
+            feedbackBox.style.display = 'block';
+            const score = f.score || f.score_percentage || 0;
+            totalScore = score;
+            updateScore(score);
+
+            feedbackBox.innerHTML = `
+                <div class="score-display">
+                    <span class="score-number">${score}%</span>
+                    <span class="score-label">Overall Score</span>
+                </div>
+                <strong>Summary</strong>
+                <div class="value">${f.summary || 'Good effort!'}</div>
+                <strong>💪 Strengths</strong>
+                <div class="value">${(f.strengths || []).map(s => `<span class="tag">${s}</span>`).join('')}</div>
+                <strong>🔍 Gaps</strong>
+                <div class="value">${(f.gaps || []).map(g => `<span class="tag">${g}</span>`).join('')}</div>
+                <strong>📌 Next Steps</strong>
+                <div class="value">${(f.next || []).map(n => `<span class="tag">${n}</span>`).join('')}</div>
+            `;
+            feedbackBox.scrollTop = 0;
+            exportBtn.disabled = false;
+        }
+
+        // ============================================================
+        // RESET
+        // ============================================================
+        function resetInterview() {
+            chatBox.innerHTML = '';
+            feedbackBox.style.display = 'none';
+            feedbackBox.innerHTML = '';
+            running = false;
+            done = false;
+            processing = false;
+            questions = 0;
+            currentRound = 1;
+            totalScore = 0;
+            sessionId = 's-' + Date.now();
+            updateProgress(0);
+            updateScore(null);
+            updateRound(1);
+            exportBtn.disabled = true;
+            setInputEnabled(false);
+            startBtn.disabled = false;
+            startBtn.textContent = '▶ Start Interview';
+            setStatus('Online', 'online');
+            addMessage('🔄 Reset. Click "Start Interview" to begin.', 'system');
+        }
+
+        // ============================================================
+        // EXPORT
+        // ============================================================
+        function exportReport() {
+            const fb = feedbackBox.innerHTML;
+            const chat = chatBox.innerHTML;
+            const html = `
+                <html>
+                <head>
+                    <title>Interview Report</title>
+                    <style>
+                        body { font-family: 'Inter', sans-serif; padding: 40px; max-width: 800px; margin: auto; background: #f8fafc; }
+                        h1 { color: #1e293b; }
+                        .section { background: white; padding: 24px; margin: 20px 0; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+                        .score { font-size: 36px; font-weight: 700; color: #16a34a; }
+                        .tag { display: inline-block; background: #dbeafe; padding: 4px 12px; border-radius: 20px; margin: 3px 4px; font-size: 13px; color: #1e40af; }
+                        hr { border: 1px solid #e2e8f0; }
+                        .footer { text-align: center; color: #94a3b8; font-size: 12px; margin-top: 30px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>🧠 AI Interview Report</h1>
+                    <p>Generated: ${new Date().toLocaleString()}</p>
+                    <hr/>
+                    <div class="section">${fb}</div>
+                    <div class="section"><h3>💬 Conversation</h3>${chat}</div>
+                    <div class="footer">Powered by Groq · Built for ABTalks Hackathon</div>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob([html], { type: 'text/html' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `interview-report-round-${currentRound}.html`;
+            link.click();
+        }
+
+        // ============================================================
+        // EVENT LISTENERS
+        // ============================================================
+        startBtn.addEventListener('click', startInterview);
+        sendBtn.addEventListener('click', sendAnswer);
+        resetBtn.addEventListener('click', resetInterview);
+        exportBtn.addEventListener('click', exportReport);
+
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendAnswer();
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        setStatus('Online', 'online');
         updateProgress(0);
-        scoreDisplay.textContent = '--';
-        roundDisplay.textContent = '1';
-        exportBtn.disabled = true;
-        setInput(false);
-        startBtn.disabled = false;
-        startBtn.textContent = '▶ Start Interview';
-        setStatus('Online');
-        addMsg('🔄 Reset. Click "Start Interview" to begin.', 'system');
-    }
-
-    function exportReport() {
-        const fb = feedbackBox.innerHTML;
-        const chat = chatBox.innerHTML;
-        const html = `
-            <html><head><title>Interview Report</title>
-            <style>body{font-family:sans-serif;padding:40px;max-width:800px;margin:auto;background:#f8fafc}
-            .section{background:white;padding:20px;margin:20px 0;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.05)}
-            .score{font-size:32px;font-weight:bold;color:#4f46e5}</style></head>
-            <body>
-                <h1>🤖 Interview Report</h1>
-                <p>Generated: ${new Date().toLocaleString()}</p>
-                <div class="section">${fb}</div>
-                <div class="section"><h3>Conversation</h3>${chat}</div>
-            </body></html>
-        `;
-        const blob = new Blob([html], { type: 'text/html' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = 'interview-report.html';
-        link.click();
-    }
-
-    startBtn.addEventListener('click', startInterview);
-    sendBtn.addEventListener('click', sendAnswer);
-    resetBtn.addEventListener('click', resetInterview);
-    exportBtn.addEventListener('click', exportReport);
-    userInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendAnswer(); });
-
-    setStatus('Online');
-    updateProgress(0);
-    setInput(false);
-</script>
+        setInputEnabled(false);
+    </script>
 </body>
 </html>

@@ -68,23 +68,17 @@ class InterviewResponse(BaseModel):
 # ---------- Global State ----------
 sessions = {}
 
-# ---------- API Client ----------
+# ---------- Groq API ----------
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-async def groq_request(prompt: str, temperature: float = 0.8) -> str:
-    """Make a request to Groq API."""
+async def groq_request(prompt: str, temperature: float = 0.7) -> str:
     if not GROQ_API_KEY:
-        logger.warning("⚠️ No API key")
         return None
-    
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
                 "https://api.groq.com/openai/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {GROQ_API_KEY}",
-                    "Content-Type": "application/json",
-                },
+                headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
                 json={
                     "model": "llama3-70b-8192",
                     "messages": [{"role": "user", "content": prompt}],
@@ -98,127 +92,104 @@ async def groq_request(prompt: str, temperature: float = 0.8) -> str:
         logger.error(f"❌ API error: {e}")
         return None
 
-# ---------- AI Question Generator ----------
-async def generate_ai_question(day: int, candidate: Candidate, round_num: int, q_type: str = "technical") -> str:
-    """Generate a UNIQUE question using Groq AI."""
-    
+# ---------- Question Generators ----------
+async def generate_mcq(day: int, candidate: Candidate) -> Dict:
     day_data = DAYS.get(day, {})
     title = day_data.get('title', f'Day {day}')
     objectives = day_data.get('objectives', [])
     tools = day_data.get('tools', [])
     
-    # Question type templates
-    if q_type == "aptitude":
-        prompt = f"""
-You are an AI interviewer creating APTITUDE questions for a technical interview.
+    prompt = f"""Create a MULTIPLE CHOICE question for a technical interview.
 
-Topic: {title} (Day {day})
-Concepts: {', '.join(objectives[:3])}
-
-Candidate: {candidate.member.jobRole} with {candidate.member.yearsExperience} years experience
-
-Create a UNIQUE aptitude-style question that tests:
-- Problem-solving ability
-- Analytical thinking
-- Logical reasoning
-- Application of concepts
-
-Question types you can use:
-1. "What would happen if..." (hypothetical scenario)
-2. "How would you approach..." (problem-solving)
-3. "What's the best way to..." (decision-making)
-4. "What are the trade-offs between..." (comparison)
-5. "Design a solution for..." (system design)
-
-Make it feel like a real interview question. Be specific and practical.
-
-Return ONLY the question text.
-"""
-    else:
-        prompt = f"""
-You are a senior technical interviewer creating UNIQUE technical questions.
-
-Topic: Day {day}: {title}
+Topic: {title}
 Concepts: {', '.join(objectives[:3])}
 Tools: {', '.join(tools[:3])}
 
 Candidate: {candidate.member.jobRole} with {candidate.member.yearsExperience} years experience
-Education: {candidate.member.education}
 
-Create a UNIQUE technical question that:
-- Tests REAL understanding, not memorization
-- Is scenario-based and practical
-- Requires critical thinking
-- Is specific to this topic
-- Is DIFFERENT from common interview questions
+Return ONLY JSON:
+{{
+    "question": "question text",
+    "options": ["A) Option 1", "B) Option 2", "C) Option 3", "D) Option 4"],
+    "correct": "A",
+    "explanation": "brief explanation"
+}}"""
+    
+    response = await groq_request(prompt, temperature=0.8)
+    if response:
+        try:
+            clean = response.replace('```json', '').replace('```', '').strip()
+            return json.loads(clean)
+        except:
+            pass
+    
+    # Fallback
+    return {
+        "question": f"What is a key concept in {title}?",
+        "options": ["A) Concept 1", "B) Concept 2", "C) Concept 3", "D) Concept 4"],
+        "correct": "A",
+        "explanation": "This is the correct concept."
+    }
 
-Question Styles (pick one):
-1. "How would you implement..." (build something)
-2. "What happens when..." (debug/problem)
-3. "Design a system that..." (architecture)
-4. "Compare and contrast..." (analysis)
-5. "Walk me through..." (process)
+async def generate_open(day: int, candidate: Candidate) -> str:
+    day_data = DAYS.get(day, {})
+    title = day_data.get('title', f'Day {day}')
+    objectives = day_data.get('objectives', [])
+    tools = day_data.get('tools', [])
+    
+    prompt = f"""Create a scenario-based PROBLEM-SOLVING question.
 
-Make it feel like a real job interview. Be specific and challenging.
+Topic: {title}
+Concepts: {', '.join(objectives[:3])}
+Tools: {', '.join(tools[:3])}
 
-Return ONLY the question text.
-"""
+Candidate: {candidate.member.jobRole} with {candidate.member.yearsExperience} years experience
 
+Make it practical. Return ONLY the question."""
+    
     response = await groq_request(prompt, temperature=0.9)
     if response and len(response) > 20:
         return response
     
-    # Emergency fallback
-    return f"Can you explain how you would apply the concepts from {title} to solve a real-world problem?"
+    return f"How would you apply {title} to solve a real-world problem?"
 
-async def generate_aptitude_question(day: int, candidate: Candidate, round_num: int) -> str:
-    """Generate an aptitude question."""
-    return await generate_ai_question(day, candidate, round_num, "aptitude")
-
-async def generate_technical_question(day: int, candidate: Candidate, round_num: int) -> str:
-    """Generate a technical question."""
-    return await generate_ai_question(day, candidate, round_num, "technical")
-
-async def get_next_question(day: int, candidate: Candidate, round_num: int) -> str:
-    """Get either a technical or aptitude question (alternating)."""
-    # Alternate between technical and aptitude
-    if round_num % 2 == 0:
-        return await generate_aptitude_question(day, candidate, round_num)
+async def get_question(day: int, candidate: Candidate, idx: int) -> Dict:
+    if idx % 2 == 0:
+        mcq = await generate_mcq(day, candidate)
+        return {
+            "type": "mcq",
+            "display": f"{mcq['question']}\n\n{mcq['options'][0]}\n{mcq['options'][1]}\n{mcq['options'][2]}\n{mcq['options'][3]}",
+            "data": mcq
+        }
     else:
-        return await generate_technical_question(day, candidate, round_num)
+        question = await generate_open(day, candidate)
+        return {
+            "type": "open",
+            "display": question,
+            "data": question
+        }
 
-# ---------- Answer Evaluator ----------
-async def evaluate_response(question: str, answer: str) -> Dict[str, Any]:
-    """Evaluate answer using Groq AI."""
-    prompt = f"""
-You are a technical interviewer. Evaluate this answer STRICTLY and FAIRLY.
+# ---------- Evaluators ----------
+async def eval_mcq(data: Dict, answer: str) -> Dict:
+    correct = data.get('correct', 'A').upper()
+    user = answer.strip().upper()
+    
+    if user == correct:
+        return {"score": 10, "feedback": "✅ Correct! " + data.get('explanation', ''), "followup": "none"}
+    
+    for opt in data.get('options', []):
+        if opt.lower() == answer.lower() and opt.startswith(correct + ')'):
+            return {"score": 10, "feedback": "✅ Correct! " + data.get('explanation', ''), "followup": "none"}
+    
+    return {"score": 0, "feedback": f"❌ Incorrect. Answer: {correct}. {data.get('explanation', '')}", "followup": "none"}
+
+async def eval_open(question: str, answer: str) -> Dict:
+    prompt = f"""Evaluate this answer.
 
 Question: {question}
-
 Answer: {answer}
 
-Evaluate on:
-1. Correctness (Is the answer technically accurate?)
-2. Completeness (Did they cover the key points?)
-3. Clarity (Is it well explained?)
-4. Depth (Does it show real understanding?)
-
-Return ONLY JSON:
-{{
-    "score": 0-10,
-    "feedback": "Specific constructive feedback (2 sentences)",
-    "followup": "A follow-up question or 'none'"
-}}
-
-Scoring:
-- 9-10: Excellent - Correct, comprehensive, insightful
-- 7-8: Good - Correct but missing some depth
-- 5-6: Average - Partial understanding, some gaps
-- 3-4: Below Average - Significant gaps
-- 0-2: Poor - Very limited understanding
-
-Be STRICT but FAIR. Don't inflate scores.
-"""
+Return JSON: {{"score": 0-10, "feedback": "brief", "followup": "follow-up or 'none'"}}"""
     
     response = await groq_request(prompt, temperature=0.2)
     if response:
@@ -228,33 +199,27 @@ Be STRICT but FAIR. Don't inflate scores.
         except:
             pass
     
-    # Fallback scoring
+    # Fallback
     words = len(answer.split())
     if words >= 40:
-        return {"score": 7, "feedback": "Good length, check quality", "followup": "none"}
+        return {"score": 7, "feedback": "Good", "followup": "none"}
     elif words >= 20:
         return {"score": 5, "feedback": "Could be more detailed", "followup": "Can you elaborate?"}
     else:
-        return {"score": 3, "feedback": "Too brief", "followup": "Please provide more detail"}
+        return {"score": 2, "feedback": "Too brief", "followup": "Please provide more detail."}
 
-# ---------- Helper Functions ----------
-def get_round_days(used_days: List[int]) -> List[int]:
-    """Get 8 days for a round."""
+# ---------- Helpers ----------
+def get_days(used: List[int]) -> List[int]:
     all_days = list(range(1, 32))
-    available = [d for d in all_days if d not in used_days]
+    available = [d for d in all_days if d not in used]
     random.shuffle(available)
-    
-    if len(available) >= 8:
-        return available[:8]
-    
-    # If not enough days, use a fixed set
-    fallback = [7, 8, 10, 12, 16, 22, 23, 28]
-    return fallback[:8]
+    if len(available) >= 10:
+        return available[:10]
+    return [7, 8, 10, 12, 16, 22, 23, 28, 31, 1]
 
-def calculate_score(scores: List[int]) -> Dict[str, Any]:
-    """Calculate final score and feedback."""
+def calc_score(scores: List[int]) -> Dict:
     if not scores:
-        return {"score": 0, "summary": "No answers provided", "strengths": [], "gaps": [], "next": []}
+        return {"score": 0, "summary": "No answers", "strengths": [], "gaps": [], "next": []}
     
     avg = sum(scores) / len(scores)
     pct = int((avg / 10) * 100)
@@ -262,177 +227,208 @@ def calculate_score(scores: List[int]) -> Dict[str, Any]:
     if pct >= 80:
         return {
             "score": pct,
-            "summary": "🎉 Outstanding! Excellent technical knowledge and problem-solving skills.",
-            "strengths": ["Deep understanding", "Clear explanations", "Analytical thinking", "Practical knowledge"],
-            "gaps": ["Advanced edge cases could be explored"],
-            "next": ["Try system design problems", "Build a portfolio project"]
+            "summary": "🎉 Outstanding performance!",
+            "strengths": ["Deep understanding", "Clear explanations"],
+            "gaps": ["Explore advanced topics"],
+            "next": ["Try system design", "Build projects"]
         }
-    elif pct >= 65:
+    elif pct >= 60:
         return {
             "score": pct,
-            "summary": "📊 Solid performance! Good foundation with clear communication.",
-            "strengths": ["Good technical knowledge", "Clear explanations", "Problem-solving ability"],
-            "gaps": ["Need more depth in some areas", "More practical examples would help"],
-            "next": ["Review advanced topics", "Practice coding interviews"]
+            "summary": "📊 Good performance!",
+            "strengths": ["Good understanding", "Clear communication"],
+            "gaps": ["Need more depth"],
+            "next": ["Review advanced topics", "Practice more"]
         }
-    elif pct >= 45:
+    elif pct >= 40:
         return {
             "score": pct,
-            "summary": "📚 Moderate performance. Some topics need more attention.",
-            "strengths": ["Basic understanding", "Engaged with the material"],
-            "gaps": ["Inconsistent depth", "Some technical gaps"],
-            "next": ["Revisit core curriculum", "Build small projects"]
+            "summary": "📚 Average performance.",
+            "strengths": ["Basic understanding"],
+            "gaps": ["Technical gaps", "Need more depth"],
+            "next": ["Revisit core concepts", "Build projects"]
         }
     else:
         return {
             "score": pct,
-            "summary": "📚 Significant improvement needed. Focus on fundamentals.",
-            "strengths": ["Willingness to participate"],
-            "gaps": ["Limited understanding", "Fundamental knowledge gaps"],
-            "next": ["Start from basics", "Build small projects", "Join study groups"]
+            "summary": "📚 Needs improvement.",
+            "strengths": ["Willing to learn"],
+            "gaps": ["Limited understanding", "Fundamental gaps"],
+            "next": ["Start from basics", "Practice regularly"]
         }
 
 # ---------- API Endpoint ----------
+QUESTIONS_PER_ROUND = 10
+
 @app.post("/api/interview")
-async def handle_interview(request: dict):
-    """Main interview endpoint."""
+async def interview(request: dict):
     try:
-        session_id = request.get("sessionId")
-        if not session_id:
+        sid = request.get("sessionId")
+        if not sid:
             raise HTTPException(400, "sessionId required")
         
         # New session
-        if session_id not in sessions:
+        if sid not in sessions:
             if "candidate" not in request:
                 raise HTTPException(400, "candidate required")
             
             candidate = Candidate(**request["candidate"])
-            days = get_round_days([])
+            days = get_days([])
             
-            sessions[session_id] = {
+            sessions[sid] = {
                 "candidate": candidate,
                 "days": days,
                 "used_days": days.copy(),
                 "round": 1,
-                "questions": [None] * 8,
+                "questions": [None] * QUESTIONS_PER_ROUND,
                 "scores": [],
                 "history": [],
-                "index": 0,
+                "idx": 0,
                 "answered": 0,
-                "waiting": False
+                "waiting": False,
             }
-            logger.info(f"🆕 Session {session_id} started")
+            logger.info(f"🆕 Session {sid} started")
         
-        session = sessions[session_id]
+        s = sessions[sid]
         
         # Handle answer
         if "message" in request:
-            answer = request["message"]
-            session["history"].append({"role": "user", "content": answer})
+            msg = request["message"]
+            s["history"].append({"role": "user", "content": msg})
             
             # If waiting for follow-up
-            if session["waiting"]:
-                session["waiting"] = False
-                session["answered"] += 1
-                session["index"] += 1
+            if s["waiting"]:
+                s["waiting"] = False
+                s["answered"] += 1
+                s["idx"] += 1
                 
                 # Check round complete
-                if session["answered"] >= 8:
-                    result = calculate_score(session["scores"])
-                    session["scores"] = []
-                    session["answered"] = 0
-                    session["index"] = 0
-                    session["round"] += 1
+                if s["answered"] >= QUESTIONS_PER_ROUND:
+                    result = calc_score(s["scores"])
+                    s["scores"] = []
+                    s["answered"] = 0
+                    s["idx"] = 0
+                    s["round"] += 1
                     
-                    new_days = get_round_days(session["used_days"])
-                    session["used_days"].extend(new_days)
-                    session["days"] = new_days
-                    session["questions"] = [None] * 8
+                    new_days = get_days(s["used_days"])
+                    s["used_days"].extend(new_days)
+                    s["days"] = new_days
+                    s["questions"] = [None] * QUESTIONS_PER_ROUND
                     
                     return InterviewResponse(
-                        reply=f"🎉 Round {session['round'] - 1} complete!\n\n📊 Score: {result['score']}%\n\n{result['summary']}\n\n💪 Strengths: {', '.join(result['strengths'])}\n🔍 Gaps: {', '.join(result['gaps'])}\n📌 Next: {', '.join(result['next'])}\n\n---\n\n🚀 Starting Round {session['round']} with NEW questions!",
+                        reply=f"🎉 Round {s['round'] - 1} complete!\n\n📊 Score: {result['score']}%\n\n{result['summary']}\n\n💪 Strengths: {', '.join(result['strengths'])}\n🔍 Gaps: {', '.join(result['gaps'])}\n📌 Next: {', '.join(result['next'])}\n\n🚀 Starting Round {s['round']}!",
                         done=False,
                         feedback=result
                     )
                 
                 # Ask next question
-                q_idx = session["index"]
-                if q_idx < 8:
-                    day = session["days"][q_idx]
-                    question = await get_next_question(day, session["candidate"], session["round"])
-                    session["questions"][q_idx] = question
-                    session["history"].append({"role": "assistant", "content": question})
-                    return InterviewResponse(reply=question, done=False, feedback=None)
+                if s["idx"] < QUESTIONS_PER_ROUND:
+                    day = s["days"][s["idx"]]
+                    q = await get_question(day, s["candidate"], s["idx"])
+                    s["questions"][s["idx"]] = q
+                    s["history"].append({"role": "assistant", "content": q["display"]})
+                    return InterviewResponse(reply=q["display"], done=False, feedback=None)
             
             # Evaluate answer
             else:
-                q_idx = session["index"]
-                if q_idx < 8:
-                    question = session["questions"][q_idx]
-                    if not question:
-                        day = session["days"][q_idx]
-                        question = await get_next_question(day, session["candidate"], session["round"])
-                        session["questions"][q_idx] = question
+                idx = s["idx"]
+                if idx < QUESTIONS_PER_ROUND:
+                    q = s["questions"][idx]
+                    if not q:
+                        day = s["days"][idx]
+                        q = await get_question(day, s["candidate"], idx)
+                        s["questions"][idx] = q
                     
-                    eval_result = await evaluate_response(question, answer)
-                    score = eval_result.get("score", 0)
-                    session["scores"].append(score)
-                    
-                    if score >= 6:
-                        session["answered"] += 1
-                        session["index"] += 1
+                    if q["type"] == "mcq":
+                        result = await eval_mcq(q["data"], msg)
+                        score = result["score"]
+                        s["scores"].append(score)
+                        s["history"].append({"role": "assistant", "content": result["feedback"]})
                         
-                        # Check round complete
-                        if session["answered"] >= 8:
-                            result = calculate_score(session["scores"])
-                            session["scores"] = []
-                            session["answered"] = 0
-                            session["index"] = 0
-                            session["round"] += 1
+                        s["answered"] += 1
+                        s["idx"] += 1
+                        
+                        if s["answered"] >= QUESTIONS_PER_ROUND:
+                            final = calc_score(s["scores"])
+                            s["scores"] = []
+                            s["answered"] = 0
+                            s["idx"] = 0
+                            s["round"] += 1
                             
-                            new_days = get_round_days(session["used_days"])
-                            session["used_days"].extend(new_days)
-                            session["days"] = new_days
-                            session["questions"] = [None] * 8
+                            new_days = get_days(s["used_days"])
+                            s["used_days"].extend(new_days)
+                            s["days"] = new_days
+                            s["questions"] = [None] * QUESTIONS_PER_ROUND
                             
                             return InterviewResponse(
-                                reply=f"🎉 Round {session['round'] - 1} complete!\n\n📊 Score: {result['score']}%\n\n{result['summary']}\n\n💪 Strengths: {', '.join(result['strengths'])}\n🔍 Gaps: {', '.join(result['gaps'])}\n📌 Next: {', '.join(result['next'])}\n\n---\n\n🚀 Starting Round {session['round']} with NEW questions!",
+                                reply=f"🎉 Round {s['round'] - 1} complete!\n\n📊 Score: {final['score']}%\n\n{final['summary']}\n\n💪 Strengths: {', '.join(final['strengths'])}\n🔍 Gaps: {', '.join(final['gaps'])}\n📌 Next: {', '.join(final['next'])}\n\n🚀 Starting Round {s['round']}!",
                                 done=False,
-                                feedback=result
+                                feedback=final
                             )
                         
-                        # Ask next question
-                        if session["index"] < 8:
-                            day = session["days"][session["index"]]
-                            question = await get_next_question(day, session["candidate"], session["round"])
-                            session["questions"][session["index"]] = question
-                            session["history"].append({"role": "assistant", "content": question})
-                            return InterviewResponse(reply=question, done=False, feedback=None)
+                        if s["idx"] < QUESTIONS_PER_ROUND:
+                            day = s["days"][s["idx"]]
+                            next_q = await get_question(day, s["candidate"], s["idx"])
+                            s["questions"][s["idx"]] = next_q
+                            s["history"].append({"role": "assistant", "content": next_q["display"]})
+                            return InterviewResponse(reply=next_q["display"], done=False, feedback=None)
                     else:
-                        # Ask follow-up
-                        followup = eval_result.get("followup", "Can you provide more technical depth and specifics?")
-                        session["waiting"] = True
-                        session["history"].append({"role": "assistant", "content": followup})
-                        return InterviewResponse(reply=followup, done=False, feedback=None)
+                        # open-ended
+                        result = await eval_open(q["data"], msg)
+                        score = result["score"]
+                        s["scores"].append(score)
+                        
+                        if score >= 6:
+                            s["answered"] += 1
+                            s["idx"] += 1
+                            
+                            if s["answered"] >= QUESTIONS_PER_ROUND:
+                                final = calc_score(s["scores"])
+                                s["scores"] = []
+                                s["answered"] = 0
+                                s["idx"] = 0
+                                s["round"] += 1
+                                
+                                new_days = get_days(s["used_days"])
+                                s["used_days"].extend(new_days)
+                                s["days"] = new_days
+                                s["questions"] = [None] * QUESTIONS_PER_ROUND
+                                
+                                return InterviewResponse(
+                                    reply=f"🎉 Round {s['round'] - 1} complete!\n\n📊 Score: {final['score']}%\n\n{final['summary']}\n\n💪 Strengths: {', '.join(final['strengths'])}\n🔍 Gaps: {', '.join(final['gaps'])}\n📌 Next: {', '.join(final['next'])}\n\n🚀 Starting Round {s['round']}!",
+                                    done=False,
+                                    feedback=final
+                                )
+                            
+                            if s["idx"] < QUESTIONS_PER_ROUND:
+                                day = s["days"][s["idx"]]
+                                next_q = await get_question(day, s["candidate"], s["idx"])
+                                s["questions"][s["idx"]] = next_q
+                                s["history"].append({"role": "assistant", "content": next_q["display"]})
+                                return InterviewResponse(reply=next_q["display"], done=False, feedback=None)
+                        else:
+                            followup = result.get("followup", "Can you provide more detail?")
+                            s["waiting"] = True
+                            s["history"].append({"role": "assistant", "content": followup})
+                            return InterviewResponse(reply=followup, done=False, feedback=None)
         
         # Ask first question
-        if session["index"] == 0 and session["answered"] == 0:
-            day = session["days"][0]
-            question = await get_next_question(day, session["candidate"], session["round"])
-            session["questions"][0] = question
-            session["history"].append({"role": "assistant", "content": question})
-            return InterviewResponse(reply=question, done=False, feedback=None)
+        if s["idx"] == 0 and s["answered"] == 0:
+            day = s["days"][0]
+            q = await get_question(day, s["candidate"], 0)
+            s["questions"][0] = q
+            s["history"].append({"role": "assistant", "content": q["display"]})
+            return InterviewResponse(reply=q["display"], done=False, feedback=None)
         
-        # Resume - ask next unanswered question
-        idx = session["index"]
-        if idx < 8:
-            if not session["questions"][idx]:
-                day = session["days"][idx]
-                session["questions"][idx] = await get_next_question(day, session["candidate"], session["round"])
-            
-            question = session["questions"][idx]
-            session["history"].append({"role": "assistant", "content": question})
-            return InterviewResponse(reply=question, done=False, feedback=None)
+        # Resume
+        idx = s["idx"]
+        if idx < QUESTIONS_PER_ROUND:
+            if not s["questions"][idx]:
+                day = s["days"][idx]
+                s["questions"][idx] = await get_question(day, s["candidate"], idx)
+            q = s["questions"][idx]
+            s["history"].append({"role": "assistant", "content": q["display"]})
+            return InterviewResponse(reply=q["display"], done=False, feedback=None)
         
         return InterviewResponse(reply="Interview complete!", done=True, feedback=None)
         

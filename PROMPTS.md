@@ -4,62 +4,56 @@ This document logs all prompts used to build the AI Interview Agent for the ABTa
 
 ---
 
-## Prompt 1: Generate Interview Question
+## Prompt 1: Generate MCQ Question
 
-**Purpose:** Generate a technical interview question based on the curriculum day and candidate profile.
+**Purpose:** Generate a multiple-choice question with 4 options for the interview.
 
 **Prompt Template:**
-You are an AI interviewer conducting a technical interview.
+Create a MULTIPLE CHOICE question for a technical interview.
 
-Generate a technical interview question for Day {day}: {title}.
+Topic: {title}
+Concepts: {objectives}
+Tools: {tools}
 
-Learning Objectives: {objectives}
-Tools Used: {tools}
+Candidate: {jobRole} with {yearsExperience} years experience
 
-Candidate Profile:
-- Role: {candidate.member.jobRole}
-- Experience: {candidate.member.yearsExperience} years
-- Education: {candidate.member.education}
-
-The question should be:
-- Clear and open-ended
-- Test understanding of core concepts
-- Appropriate for the candidate's experience level
-
-Return ONLY the question text, nothing else.
-
-**Example Input:**
-- Day: 7
-- Title: "Embeddings Explained"
-- Candidate: Software Engineer with 5 years experience
+Return ONLY JSON:
+{
+    "question": "question text",
+    "options": ["A) Option 1", "B) Option 2", "C) Option 3", "D) Option 4"],
+    "correct": "A",
+    "explanation": "brief explanation"
+}
 
 **Example Output:**
-Can you explain what embeddings are and why they are important in AI applications?
+{
+    "question": "What is the role of embeddings in natural language processing?",
+    "options": [
+        "A) To convert text into dense vectors",
+        "B) To compress images",
+        "C) To tokenize text",
+        "D) To train models"
+    ],
+    "correct": "A",
+    "explanation": "Embeddings are numerical representations of text that capture semantic meaning."
+}
 
 ---
 
-## Prompt 2: Evaluate Answer & Generate Follow-up
+## Prompt 2: MCQ Evaluation
 
-**Purpose:** Evaluate if the candidate's answer is sufficient or needs a follow-up question.
+**Purpose:** Evaluate the candidate's selected answer against the correct answer.
 
-**Prompt Template:**
-You are evaluating a candidate's answer in a technical interview.
+**Method:** Deterministic comparison (exact match)
+- User types `A`, `B`, `C`, or `D`
+- Compares against the `correct` field from the MCQ data
+- Score: 10 points for correct, 0 for incorrect
 
-Question: {question}
-Candidate's Answer: {answer}
-
-Evaluate the answer quality. If the answer is sufficient (shows good understanding), reply with exactly "SUFFICIENT".
-If the answer needs more depth, generate a specific follow-up question to probe deeper.
-The follow-up should be a natural continuation of the conversation.
-
-Return ONLY "SUFFICIENT" OR a single follow-up question text.
-
-**Example Input:**
-- Question: "What are embeddings?"
-- Answer: "They are vector representations of text."
-
-**Example Output:**
-Can you elaborate on how embeddings capture semantic meaning and how they are generated?
+**Example Evaluation:**
+Question: What is the role of embeddings?
+Correct Answer: A
+User Answer: A
+Result: ✅ Correct (10/10)
 
 ---
 
@@ -83,10 +77,28 @@ Return ONLY JSON with this exact structure:
 
 **Example Output:**
 {
-    "summary": "Strong performance! The candidate demonstrated good understanding of core concepts.",
-    "strengths": ["Clear explanations", "Good technical knowledge", "Confident responses"],
-    "gaps": ["Could provide more specific examples"],
-    "next": ["Continue with advanced topics", "Practice system design"]
+    "summary": "🎉 Outstanding performance!",
+    "strengths": ["Deep understanding", "Clear explanations"],
+    "gaps": ["Explore advanced topics"],
+    "next": ["Try system design", "Build projects"]
+}
+
+---
+
+## Fallback Questions (No API)
+
+When the Groq API is unavailable, the system uses pre-written MCQs for all 31 curriculum days. Here's an example:
+
+{
+    "question": "What is the role of embeddings in natural language processing?",
+    "options": [
+        "A) To convert text into dense vectors",
+        "B) To compress images",
+        "C) To tokenize text",
+        "D) To train models"
+    ],
+    "correct": "A",
+    "explanation": "Embeddings are numerical representations of text that capture semantic meaning."
 }
 
 ---
@@ -98,20 +110,14 @@ Return ONLY JSON with this exact structure:
 - **API Type:** OpenAI-compatible
 - **Temperature Settings:**
   - Question Generation: 0.8
-  - Answer Evaluation: 0.5
   - Feedback Generation: 0.3
 
-## Prompt Iteration Process
-
-1. Initial prompts were tested with sample candidates.
-2. Refined questions to be more specific and technical.
-3. Adjusted evaluation to identify weak answers.
-4. Structured feedback for JSON output.
+---
 
 ## How Prompts Were Used in the Project
 
 | Prompt | Location in Code | Purpose |
 |--------|------------------|---------|
-| Generate Question | generate_question() function | Creates interview questions |
-| Evaluate Answer | evaluate_answer() function | Checks answer quality |
-| Generate Feedback | generate_feedback() function | Creates final report |
+| Generate MCQ | `generate_mcq()` function | Creates MCQ with 4 options |
+| MCQ Evaluation | `interview()` function | Compares user answer to correct answer |
+| Generate Feedback | `calc_score()` function | Creates final report based on score |

@@ -4,150 +4,162 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AI Interview Agent</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
         :root {
-            --primary: #1e293b;
-            --primary-light: #334155;
-            --primary-dark: #0f172a;
-            --accent: #2563eb;
-            --accent-light: #3b82f6;
-            --accent-dark: #1d4ed8;
-            --success: #16a34a;
-            --bg-body: #f1f5f9;
-            --bg-card: #ffffff;
-            --bg-chat: #f8fafc;
-            --bg-input: #f1f5f9;
-            --text-primary: #0f172a;
-            --text-secondary: #475569;
-            --text-muted: #94a3b8;
-            --border-color: #e2e8f0;
-            --shadow: 0 10px 40px rgba(0, 0, 0, 0.06);
-            --shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.1);
-            --radius: 16px;
-            --radius-sm: 10px;
+            --bg-primary: #0e0a1a;
+            --bg-card: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.08);
+            --text-primary: #fff;
+            --text-secondary: #b0b0c0;
+            --accent-1: #a78bfa;
+            --accent-2: #34d399;
+            --accent-3: #f472b6;
+            --shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            --radius: 20px;
             --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Inter', sans-serif;
-            background: var(--bg-body);
+            background: var(--bg-primary);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
             padding: 24px;
+            background-image: radial-gradient(ellipse at 30% 20%, rgba(167, 139, 250, 0.08) 0%, transparent 50%),
+                              radial-gradient(ellipse at 70% 80%, rgba(52, 211, 153, 0.08) 0%, transparent 50%);
         }
         .container {
             background: var(--bg-card);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
             border-radius: var(--radius);
+            border: 1px solid var(--border);
             box-shadow: var(--shadow);
-            width: 820px;
+            width: 840px;
             max-width: 100%;
             padding: 32px;
             max-height: 98vh;
             display: flex;
             flex-direction: column;
-            border: 1px solid var(--border-color);
             transition: var(--transition);
         }
-        .container:hover { box-shadow: var(--shadow-hover); }
-        .header { text-align: center; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 2px solid var(--border-color); }
+        .container:hover { box-shadow: 0 30px 60px rgba(0,0,0,0.6); }
+
+        /* HEADER */
+        .header { text-align: center; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
         .header .logo { display: flex; align-items: center; justify-content: center; gap: 12px; }
-        .header .icon { font-size: 36px; }
-        .header h1 { font-size: 28px; font-weight: 700; color: var(--primary-dark); letter-spacing: -0.5px; }
-        .header h1 span { color: var(--accent); }
-        .header .sub { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
-        .header .sub .badge { display: inline-block; background: var(--accent); color: #fff; font-size: 10px; font-weight: 600; padding: 2px 12px; border-radius: 20px; margin-left: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 8px 0 12px 0; border-bottom: 1px solid var(--border-color); }
-        .status-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; padding: 6px 16px; border-radius: 30px; background: #dcfce7; color: #166534; transition: var(--transition); }
-        .status-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; animation: pulseDot 1.8s ease-in-out infinite; }
-        @keyframes pulseDot { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:0.5} }
-        .status-badge.thinking { background: #fef3c7; color: #92400e; }
-        .status-badge.thinking .dot { background: #f59e0b; }
-        .status-badge.completed { background: #dbeafe; color: #1e40af; }
-        .status-badge.completed .dot { background: #3b82f6; }
+        .header .icon { font-size: 40px; }
+        .header h1 { font-size: 32px; font-weight: 800; background: linear-gradient(135deg, var(--accent-1), var(--accent-2), var(--accent-3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header .sub { color: var(--text-secondary); font-size: 15px; margin-top: 4px; }
+        .header .sub .badge { display: inline-block; background: linear-gradient(135deg, var(--accent-1), var(--accent-3)); color: #fff; font-size: 10px; font-weight: 700; padding: 3px 14px; border-radius: 30px; margin-left: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* TOP BAR */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 8px 0 14px; border-bottom: 1px solid var(--border); }
+        .status-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 6px 18px; border-radius: 30px; background: rgba(52, 211, 153, 0.12); color: var(--accent-2); border: 1px solid rgba(52, 211, 153, 0.2); }
+        .status-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); display: inline-block; animation: pulse 1.8s infinite; }
+        @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:0.4} }
+        .status-badge.thinking { background: rgba(244, 114, 182, 0.12); color: var(--accent-3); border-color: rgba(244, 114, 182, 0.2); }
+        .status-badge.thinking .dot { background: var(--accent-3); }
+        .status-badge.completed { background: rgba(167, 139, 250, 0.12); color: var(--accent-1); border-color: rgba(167, 139, 250, 0.2); }
+        .status-badge.completed .dot { background: var(--accent-1); }
+
         .top-stats { display: flex; align-items: center; gap: 20px; }
-        .stat-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); font-weight: 500; }
-        .stat-item strong { color: var(--text-primary); font-weight: 600; font-size: 14px; }
-        .stat-item .stat-icon { font-size: 16px; }
-        .progress-wrapper { padding: 14px 0 10px 0; }
-        .progress-container { width: 100%; height: 6px; background: var(--border-color); border-radius: 10px; overflow: hidden; position: relative; }
-        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-light)); border-radius: 10px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); width: 0%; position: relative; }
-        .chat-wrapper { background: var(--bg-chat); border-radius: var(--radius-sm); border: 1px solid var(--border-color); padding: 4px; margin: 8px 0 14px 0; flex: 1; min-height: 0; }
-        .chat-box { background: #fff; border-radius: 8px; padding: 20px; height: 340px; overflow-y: auto; scroll-behavior: smooth; }
+        .stat-item { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary); font-weight: 500; }
+        .stat-item strong { color: var(--text-primary); font-weight: 700; font-size: 16px; }
+        .stat-item .stat-icon { font-size: 18px; }
+
+        /* PROGRESS */
+        .progress-wrapper { padding: 16px 0 12px; }
+        .progress-container { width: 100%; height: 6px; background: rgba(255,255,255,0.06); border-radius: 10px; overflow: hidden; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3)); border-radius: 10px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); width: 0%; position: relative; }
+        .progress-bar::after { content: ''; position: absolute; right: 0; top: -2px; width: 40px; height: 10px; background: radial-gradient(ellipse, rgba(255,255,255,0.3), transparent); filter: blur(4px); }
+
+        /* CHAT */
+        .chat-wrapper { background: rgba(0,0,0,0.2); border-radius: 14px; border: 1px solid var(--border); padding: 4px; margin: 8px 0 14px; flex: 1; min-height: 0; }
+        .chat-box { background: rgba(0,0,0,0.1); border-radius: 12px; padding: 20px; height: 340px; overflow-y: auto; scroll-behavior: smooth; }
         .chat-box::-webkit-scrollbar { width: 5px; }
-        .chat-box::-webkit-scrollbar-track { background: var(--bg-chat); border-radius: 10px; }
-        .chat-box::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
-        .message { padding: 14px 20px; border-radius: 12px; margin-bottom: 12px; max-width: 88%; word-wrap: break-word; line-height: 1.7; animation: slideUp 0.4s cubic-bezier(0.4,0,0.2,1); font-size: 14px; position: relative; }
+        .chat-box::-webkit-scrollbar-track { background: transparent; }
+        .chat-box::-webkit-scrollbar-thumb { background: rgba(167,139,250,0.3); border-radius: 10px; }
+
+        .message { padding: 14px 20px; border-radius: 14px; margin-bottom: 12px; max-width: 88%; word-wrap: break-word; line-height: 1.7; animation: slideUp 0.4s ease; font-size: 14px; }
         @keyframes slideUp { from { opacity:0; transform:translateY(12px) scale(0.98); } to { opacity:1; transform:translateY(0) scale(1); } }
-        .message.user { background: var(--accent); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; box-shadow: 0 4px 16px rgba(37,99,235,0.15); }
-        .message.agent { background: var(--bg-chat); color: var(--text-primary); border: 1px solid var(--border-color); border-bottom-left-radius: 4px; }
-        .message.system { background: #fef3c7; color: #92400e; text-align: center; max-width: 100%; font-size: 13px; border-radius: 8px; }
-        .message .sender { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; opacity: 0.5; margin-bottom: 5px; display: block; }
+        .message.user { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; box-shadow: 0 8px 24px rgba(124,58,237,0.25); }
+        .message.agent { background: rgba(255,255,255,0.05); color: var(--text-primary); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .message.system { background: rgba(244,114,182,0.08); color: var(--accent-3); text-align: center; max-width: 100%; font-size: 13px; border: 1px solid rgba(244,114,182,0.1); border-radius: 10px; }
+        .message .sender { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.5; margin-bottom: 5px; display: block; }
         .message.user .sender { opacity: 0.7; }
-        .message .badge-type { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 12px; border-radius: 20px; margin-right: 8px; background: #dbeafe; color: #1e40af; }
-        .message .badge-type.aptitude { background: #fef3c7; color: #92400e; }
-        .typing-indicator { display: none; padding: 10px 16px; background: var(--bg-chat); border-radius: 12px; max-width: 60px; margin-bottom: 10px; border: 1px solid var(--border-color); }
-        .typing-indicator span { display: inline-block; width: 8px; height: 8px; background: var(--text-muted); border-radius: 50%; margin: 0 2px; animation: typingBounce 1.4s infinite both; }
+
+        /* MCQ options inside message */
+        .mcq-options { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .mcq-option { padding: 10px 16px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text-secondary); transition: var(--transition); }
+        .mcq-option:hover { background: rgba(167,139,250,0.06); border-color: rgba(167,139,250,0.3); }
+
+        /* TYPING */
+        .typing-indicator { display: none; padding: 10px 16px; background: rgba(255,255,255,0.03); border-radius: 12px; max-width: 60px; margin-bottom: 10px; border: 1px solid var(--border); }
+        .typing-indicator span { display: inline-block; width: 8px; height: 8px; background: var(--text-secondary); border-radius: 50%; margin: 0 2px; animation: bounce 1.4s infinite; }
         .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
         .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
-        @keyframes typingBounce { 0%,80%,100%{transform:scale(0.6);opacity:0.3} 40%{transform:scale(1);opacity:1} }
+        @keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:0.3} 40%{transform:scale(1);opacity:1} }
+
+        /* INPUT */
         .input-area { display: flex; gap: 12px; margin-top: 4px; }
-        .input-area input { flex: 1; padding: 14px 20px; background: var(--bg-input); border: 2px solid var(--border-color); border-radius: 30px; font-size: 14px; color: var(--text-primary); font-family: 'Inter', sans-serif; outline: none; transition: var(--transition); }
-        .input-area input::placeholder { color: var(--text-muted); font-weight: 400; }
-        .input-area input:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 4px rgba(37,99,235,0.06); }
-        .input-area input:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn { padding: 14px 28px; border: none; border-radius: 30px; font-weight: 600; font-size: 13px; font-family: 'Inter', sans-serif; cursor: pointer; transition: var(--transition); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; letter-spacing: 0.3px; }
-        .btn-primary { background: var(--accent); box-shadow: 0 4px 16px rgba(37,99,235,0.2); }
-        .btn-primary:hover:not(:disabled) { background: var(--accent-dark); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(37,99,235,0.3); }
-        .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-        .btn-success { background: var(--success); box-shadow: 0 4px 16px rgba(22,163,74,0.2); }
-        .btn-success:hover:not(:disabled) { background: #15803d; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(22,163,74,0.3); }
-        .btn-success:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-        .btn-danger { background: #dc2626; box-shadow: 0 4px 16px rgba(220,38,38,0.15); }
-        .btn-danger:hover:not(:disabled) { background: #b91c1c; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(220,38,38,0.25); }
-        .btn-export { background: var(--primary); box-shadow: 0 4px 16px rgba(30,41,59,0.15); }
-        .btn-export:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(30,41,59,0.25); }
-        .btn-export:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-        .btn-hint { background: #f59e0b; box-shadow: 0 4px 16px rgba(245,158,11,0.15); }
-        .btn-hint:hover:not(:disabled) { background: #d97706; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,158,11,0.25); }
-        .btn-hint:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-        .btn-group { display: flex; gap: 10px; margin: 8px 0 12px 0; flex-wrap: wrap; }
+        .input-area input { flex: 1; padding: 14px 22px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 30px; font-size: 14px; color: var(--text-primary); font-family: 'Inter', sans-serif; outline: none; transition: var(--transition); }
+        .input-area input::placeholder { color: var(--text-secondary); }
+        .input-area input:focus { border-color: var(--accent-1); background: rgba(167,139,250,0.04); box-shadow: 0 0 0 4px rgba(167,139,250,0.06); }
+        .input-area input:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* BUTTONS */
+        .btn { padding: 14px 28px; border: none; border-radius: 30px; font-weight: 600; font-size: 13px; font-family: 'Inter', sans-serif; cursor: pointer; transition: var(--transition); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; letter-spacing: 0.3px; background: linear-gradient(135deg, var(--accent-1), var(--accent-3)); box-shadow: 0 8px 24px rgba(167,139,250,0.2); }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(167,139,250,0.3); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .btn-success { background: linear-gradient(135deg, #34d399, #059669); box-shadow: 0 8px 24px rgba(52,211,153,0.2); }
+        .btn-success:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(52,211,153,0.3); }
+        .btn-danger { background: linear-gradient(135deg, #f472b6, #ec4899); box-shadow: 0 8px 24px rgba(244,114,182,0.2); }
+        .btn-danger:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(244,114,182,0.3); }
+        .btn-export { background: linear-gradient(135deg, #fbbf24, #f59e0b); box-shadow: 0 8px 24px rgba(251,191,36,0.2); }
+        .btn-export:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(251,191,36,0.3); }
+        .btn-group { display: flex; gap: 10px; margin: 8px 0 12px; flex-wrap: wrap; }
         .btn-group .btn { flex: 1; text-align: center; padding: 11px 16px; min-width: 70px; font-size: 12px; }
-        .feedback-box { margin-top: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 20px; border-radius: var(--radius-sm); font-size: 14px; display: none; max-height: 260px; overflow-y: auto; color: var(--text-primary); transition: var(--transition); }
-        .feedback-box::-webkit-scrollbar { width: 3px; }
-        .feedback-box::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
-        .feedback-box .score-display { text-align: center; padding: 8px 0 14px 0; border-bottom: 1px solid #bbf7d0; margin-bottom: 12px; }
-        .feedback-box .score-number { font-size: 44px; font-weight: 800; color: var(--success); }
-        .feedback-box .score-label { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
-        .feedback-box strong { color: var(--primary-dark); display: block; margin-top: 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; }
+
+        /* FEEDBACK */
+        .feedback-box { margin-top: 14px; background: rgba(52,211,153,0.04); border: 1px solid rgba(52,211,153,0.08); padding: 20px; border-radius: 14px; display: none; max-height: 260px; overflow-y: auto; color: var(--text-primary); transition: var(--transition); }
+        .feedback-box .score-display { text-align: center; padding: 8px 0 14px; border-bottom: 1px solid rgba(52,211,153,0.1); margin-bottom: 12px; }
+        .feedback-box .score-number { font-size: 48px; font-weight: 800; background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .feedback-box .score-label { display: block; font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+        .feedback-box strong { color: var(--accent-1); display: block; margin-top: 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; }
         .feedback-box strong:first-child { margin-top: 0; }
         .feedback-box .value { margin-top: 4px; padding-left: 12px; font-weight: 400; line-height: 1.6; color: var(--text-secondary); }
-        .feedback-box .tag { display: inline-block; background: #dbeafe; padding: 4px 14px; border-radius: 20px; margin: 3px 4px 3px 0; font-size: 12px; color: #1e40af; }
-        .footer { text-align: center; margin-top: 14px; font-size: 12px; color: var(--text-muted); display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--border-color); }
-        .footer a { color: var(--accent); text-decoration: none; font-weight: 500; transition: var(--transition); }
-        .footer a:hover { color: var(--accent-dark); text-decoration: underline; }
+        .feedback-box .tag { display: inline-block; background: rgba(167,139,250,0.08); padding: 4px 14px; border-radius: 20px; margin: 3px 4px 3px 0; font-size: 12px; color: var(--accent-1); border: 1px solid rgba(167,139,250,0.06); }
+
+        /* FOOTER */
+        .footer { text-align: center; margin-top: 14px; font-size: 12px; color: var(--text-secondary); display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--border); }
+        .footer a { color: var(--accent-1); text-decoration: none; font-weight: 500; transition: var(--transition); }
+        .footer a:hover { color: var(--accent-2); text-decoration: underline; }
+
+        /* RESPONSIVE */
         @media (max-width: 700px) {
-            .container { padding: 20px; max-height: 100vh; border-radius: 12px; }
+            .container { padding: 20px; max-height: 100vh; border-radius: 16px; }
             .chat-box { height: 260px; padding: 14px; }
             .btn { padding: 10px 16px; font-size: 11px; }
             .btn-group .btn { padding: 9px 12px; font-size: 11px; min-width: 50px; }
-            .header h1 { font-size: 22px; }
+            .header h1 { font-size: 24px; }
             .message { font-size: 13px; padding: 10px 14px; max-width: 92%; }
             .top-bar { flex-direction: column; align-items: stretch; gap: 6px; }
             .top-stats { justify-content: center; flex-wrap: wrap; gap: 10px; }
-            .stat-item { font-size: 11px; }
-            .feedback-box .score-number { font-size: 32px; }
+            .stat-item { font-size: 12px; }
+            .feedback-box .score-number { font-size: 36px; }
             .input-area input { padding: 12px 16px; font-size: 13px; }
         }
         @media (max-width: 420px) {
-            .container { padding: 14px; border-radius: 10px; }
+            .container { padding: 14px; border-radius: 12px; }
             .chat-box { height: 200px; padding: 10px; }
             .btn-group { gap: 6px; }
             .btn-group .btn { padding: 7px 8px; font-size: 10px; min-width: 40px; }
-            .header h1 { font-size: 18px; }
+            .header h1 { font-size: 20px; }
             .header .icon { font-size: 28px; }
             .message { font-size: 12px; padding: 8px 12px; }
             .stat-item { font-size: 10px; }
@@ -160,43 +172,50 @@
         <div class="header">
             <div class="logo">
                 <span class="icon">🧠</span>
-                <h1>AI <span>Interview</span> Agent</h1>
+                <h1>AI Interview Agent</h1>
             </div>
             <div class="sub">
-                ABTalks AI Cohort · Technical &amp; Aptitude Interview
-                <span class="badge">Powered by Groq</span>
+                ABTalks · Technical &amp; Aptitude Interview
+                <span class="badge">Groq AI</span>
             </div>
         </div>
+
         <div class="top-bar">
             <div class="status-badge online" id="statusBadge">
                 <span class="dot"></span> <span id="statusText">Online</span>
             </div>
             <div class="top-stats">
-                <div class="stat-item"><span class="stat-icon">📝</span> <strong id="qCount">0/10</strong></div>
+                <div class="stat-item"><span class="stat-icon">📝</span> <strong id="qCount">0/8</strong></div>
                 <div class="stat-item"><span class="stat-icon">⭐</span> <strong id="scoreDisplay">--</strong></div>
                 <div class="stat-item"><span class="stat-icon">🔄</span> Round <strong id="roundDisplay">1</strong></div>
             </div>
         </div>
+
         <div class="progress-wrapper">
             <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
         </div>
+
         <div class="chat-wrapper">
             <div class="chat-box" id="chatBox">
                 <div class="message system">👋 Welcome! Click <strong>"Start Interview"</strong> below to begin.</div>
             </div>
         </div>
+
         <div class="typing-indicator" id="typingIndicator"><span></span><span></span><span></span></div>
+
         <div class="btn-group">
             <button class="btn btn-success" id="startBtn">▶ Start Interview</button>
-            <button class="btn btn-hint" id="hintBtn" disabled>💡 Hint</button>
             <button class="btn btn-danger" id="resetBtn">⟳ Reset</button>
             <button class="btn btn-export" id="exportBtn" disabled>📥 Export</button>
         </div>
+
         <div class="input-area">
-            <input type="text" id="userInput" placeholder="Type your answer... (e.g., A, B, C, D for MCQ)" disabled />
-            <button class="btn btn-primary" id="sendBtn" disabled>Send</button>
+            <input type="text" id="userInput" placeholder="Type A, B, C, or D..." disabled />
+            <button class="btn" id="sendBtn" disabled>Send</button>
         </div>
+
         <div class="feedback-box" id="feedbackBox"></div>
+
         <div class="footer">
             <span>⚡ Groq Llama 3 70B</span>
             <span>•</span>
@@ -205,12 +224,12 @@
     </div>
 
     <script>
+        // DOM refs
         const chatBox = document.getElementById('chatBox');
         const userInput = document.getElementById('userInput');
         const sendBtn = document.getElementById('sendBtn');
         const startBtn = document.getElementById('startBtn');
         const resetBtn = document.getElementById('resetBtn');
-        const hintBtn = document.getElementById('hintBtn');
         const exportBtn = document.getElementById('exportBtn');
         const feedbackBox = document.getElementById('feedbackBox');
         const typingIndicator = document.getElementById('typingIndicator');
@@ -222,17 +241,29 @@
         const roundDisplay = document.getElementById('roundDisplay');
 
         let sessionId = 's-' + Date.now();
-        let running = false, done = false, processing = false, questions = 0, currentRound = 1;
+        let running = false, done = false, processing = false;
+        let questionsAnswered = 0, currentRound = 1;
+        const QUESTIONS_PER_ROUND = 8;
 
-        function addMessage(text, type, qType = null) {
+        // Helper functions
+        function addMessage(text, type, isMCQ = false) {
             const div = document.createElement('div');
             div.className = 'message ' + type;
-            let content = text;
-            if (qType) {
-                const badge = qType === 'technical' ? '🛠️ Technical' : '🧠 Aptitude';
-                content = `<span class="badge-type ${qType}">${badge}</span>${text}`;
+            if (isMCQ) {
+                // format MCQ options nicely
+                const lines = text.split('\n');
+                let html = '';
+                lines.forEach(line => {
+                    if (line.trim().match(/^[A-D]\)/)) {
+                        html += `<div class="mcq-option">${line.trim()}</div>`;
+                    } else {
+                        html += line + '<br>';
+                    }
+                });
+                div.innerHTML = html;
+            } else {
+                div.textContent = text;
             }
-            div.innerHTML = content;
             chatBox.appendChild(div);
             chatBox.scrollTop = chatBox.scrollHeight;
         }
@@ -240,7 +271,7 @@
         function showTyping() { typingIndicator.style.display = 'block'; chatBox.scrollTop = chatBox.scrollHeight; }
         function hideTyping() { typingIndicator.style.display = 'none'; }
         function setStatus(text, type = 'online') { statusText.textContent = text; statusBadge.className = 'status-badge ' + type; }
-        function updateProgress(q, total = 10) { const pct = Math.min((q / total) * 100, 100); progressBar.style.width = pct + '%'; qCount.textContent = q + '/' + total; }
+        function updateProgress(q) { const pct = Math.min((q / QUESTIONS_PER_ROUND) * 100, 100); progressBar.style.width = pct + '%'; qCount.textContent = q + '/' + QUESTIONS_PER_ROUND; }
         function updateScore(score) { scoreDisplay.textContent = (score !== null && score !== undefined) ? score + '%' : '--'; }
         function updateRound(round) { roundDisplay.textContent = round; }
         function setInputEnabled(enabled) { userInput.disabled = !enabled; sendBtn.disabled = !enabled; if (enabled) userInput.focus(); }
@@ -265,9 +296,12 @@
             chatBox.innerHTML = '';
             feedbackBox.style.display = 'none';
             feedbackBox.innerHTML = '';
-            questions = 0; done = false; currentRound = 1; sessionId = 's-' + Date.now();
-            updateProgress(0); updateScore(null); updateRound(1); exportBtn.disabled = true;
-            startBtn.disabled = true; setInputEnabled(false); processing = true; setStatus('Starting...', 'thinking');
+            questionsAnswered = 0; done = false; currentRound = 1;
+            sessionId = 's-' + Date.now();
+            updateProgress(0); updateScore(null); updateRound(1);
+            exportBtn.disabled = true;
+            startBtn.disabled = true; setInputEnabled(false); processing = true;
+            setStatus('Starting...', 'thinking');
 
             const candidate = {
                 member: {
@@ -296,14 +330,15 @@
             hideTyping();
 
             if (data && !data.done) {
-                const qType = data.reply.includes('A)') ? 'technical' : 'aptitude';
-                addMessage(data.reply, 'agent', qType);
-                questions = 1; updateProgress(1); setInputEnabled(true); running = true;
+                const isMCQ = data.reply.includes('A)');
+                addMessage(data.reply, 'agent', isMCQ);
+                questionsAnswered = 1; updateProgress(1);
+                setInputEnabled(true); running = true;
                 startBtn.textContent = '✅ In Progress'; setStatus('Interviewing...', 'online');
             } else if (data && data.done) {
                 addMessage(data.reply, 'agent');
-                done = true; running = false; setInputEnabled(false); startBtn.textContent = '▶ Start New Interview';
-                setStatus('Completed', 'completed');
+                done = true; running = false; setInputEnabled(false);
+                startBtn.textContent = '▶ Start New Interview'; setStatus('Completed', 'completed');
                 if (data.feedback) showFeedback(data.feedback);
             } else {
                 addMessage('⚠️ Failed to start. Please try again.', 'system');
@@ -316,6 +351,7 @@
             if (processing || done || !running) return;
             const msg = userInput.value.trim();
             if (!msg) return;
+
             addMessage(msg, 'user');
             userInput.value = '';
             setInputEnabled(false);
@@ -331,16 +367,21 @@
                     done = true; running = false; setInputEnabled(false);
                     startBtn.textContent = '▶ Start New Interview'; setStatus('Completed', 'completed');
                     if (data.feedback) showFeedback(data.feedback);
-                } else if (data.feedback && data.reply.includes('Round')) {
-                    const match = data.reply.match(/Round (\d+)/);
-                    if (match) { currentRound = parseInt(match[1]); updateRound(currentRound); }
+                } else if (data.feedback && data.newRound) {
+                    // Round complete
+                    currentRound = data.newRound;
+                    updateRound(currentRound);
                     showFeedback(data.feedback);
                     addMessage(data.reply, 'system');
-                    questions = 0; updateProgress(0); setInputEnabled(true); exportBtn.disabled = false;
+                    questionsAnswered = 0; updateProgress(0);
+                    setInputEnabled(true);
+                    exportBtn.disabled = false;
                 } else {
-                    const qType = data.reply.includes('A)') ? 'technical' : 'aptitude';
-                    addMessage(data.reply, 'agent', qType);
-                    questions++; updateProgress(questions); setInputEnabled(true);
+                    const isMCQ = data.reply.includes('A)');
+                    addMessage(data.reply, 'agent', isMCQ);
+                    questionsAnswered++;
+                    updateProgress(questionsAnswered);
+                    setInputEnabled(true);
                 }
             } else {
                 addMessage('⚠️ Error sending answer.', 'system');
@@ -351,14 +392,21 @@
 
         function showFeedback(f) {
             feedbackBox.style.display = 'block';
-            const score = f.score || f.score_percentage || 0;
+            const score = f.score || 0;
             updateScore(score);
             feedbackBox.innerHTML = `
-                <div class="score-display"><span class="score-number">${score}%</span><span class="score-label">Overall Score</span></div>
-                <strong>Summary</strong><div class="value">${f.summary || 'Good effort!'}</div>
-                <strong>💪 Strengths</strong><div class="value">${(f.strengths || []).map(s => `<span class="tag">${s}</span>`).join('')}</div>
-                <strong>🔍 Gaps</strong><div class="value">${(f.gaps || []).map(g => `<span class="tag">${g}</span>`).join('')}</div>
-                <strong>📌 Next Steps</strong><div class="value">${(f.next || []).map(n => `<span class="tag">${n}</span>`).join('')}</div>
+                <div class="score-display">
+                    <span class="score-number">${score}%</span>
+                    <span class="score-label">Overall Score</span>
+                </div>
+                <strong>Summary</strong>
+                <div class="value">${f.summary || 'Good effort!'}</div>
+                <strong>💪 Strengths</strong>
+                <div class="value">${(f.strengths || []).map(s => `<span class="tag">${s}</span>`).join('')}</div>
+                <strong>🔍 Gaps</strong>
+                <div class="value">${(f.gaps || []).map(g => `<span class="tag">${g}</span>`).join('')}</div>
+                <strong>📌 Next Steps</strong>
+                <div class="value">${(f.next || []).map(n => `<span class="tag">${n}</span>`).join('')}</div>
             `;
             feedbackBox.scrollTop = 0;
             exportBtn.disabled = false;
@@ -366,10 +414,13 @@
 
         function resetInterview() {
             chatBox.innerHTML = ''; feedbackBox.style.display = 'none'; feedbackBox.innerHTML = '';
-            running = false; done = false; processing = false; questions = 0; currentRound = 1;
-            sessionId = 's-' + Date.now(); updateProgress(0); updateScore(null); updateRound(1);
-            exportBtn.disabled = true; setInputEnabled(false); startBtn.disabled = false;
-            startBtn.textContent = '▶ Start Interview'; setStatus('Online', 'online');
+            running = false; done = false; processing = false;
+            questionsAnswered = 0; currentRound = 1;
+            sessionId = 's-' + Date.now();
+            updateProgress(0); updateScore(null); updateRound(1);
+            exportBtn.disabled = true; setInputEnabled(false);
+            startBtn.disabled = false; startBtn.textContent = '▶ Start Interview';
+            setStatus('Online', 'online');
             addMessage('🔄 Reset. Click "Start Interview" to begin.', 'system');
         }
 
@@ -397,12 +448,14 @@
             link.click();
         }
 
+        // Event listeners
         startBtn.addEventListener('click', startInterview);
         sendBtn.addEventListener('click', sendAnswer);
         resetBtn.addEventListener('click', resetInterview);
         exportBtn.addEventListener('click', exportReport);
         userInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendAnswer(); });
 
+        // Init
         setStatus('Online', 'online');
         updateProgress(0);
         setInputEnabled(false);
